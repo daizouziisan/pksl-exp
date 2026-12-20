@@ -60,11 +60,11 @@
       <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border">
         <label class="space-y-1"><span class="text-[10px] text-slate-500 font-bold">睡眠EXP</span><input id="sleep-base" type="number" min="0" class="w-full h-8 px-2 bg-white border rounded-lg font-bold" onchange="syncParams()"></label>
         <label class="space-y-1"><span class="text-[10px] text-slate-500 font-bold">眠ボ(+28)</span><input id="sleep-bonus" type="number" min="0" max="5" class="w-full h-8 px-2 bg-white border rounded-lg font-bold" onchange="syncParams()"></label>
-        <label class="space-y-1"><span class="text-[10px] text-slate-500 font-bold">リラックス</span><div class="h-8 px-2 bg-white border rounded-lg flex items-center justify-between"><span id="ticket-label" class="font-bold text-emerald-700">ON</span><input id="ticket-toggle" type="checkbox" class="accent-emerald-600" onchange="toggleTicket(this.checked)"></div></label>
+        <div class="space-y-1"><span class="text-[10px] text-slate-500 font-bold">リラックス</span><div class="h-8 px-2 bg-white border rounded-lg flex items-center font-bold text-emerald-700">ON (600/日)</div></div>
       </div>
       <div class="flex justify-between text-[11px] font-bold text-slate-600">
         <span id="sleep-rate-text"></span>
-        <span id="nap-rate-text" class="text-emerald-700"></span>
+        <span class="text-emerald-700">おひるね: 600 EXP/日</span>
       </div>
 
       <div class="grid grid-cols-11 gap-2 items-start">
@@ -187,7 +187,7 @@
     const fmtDt = d => `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     const fmtDur = m => m<=0?'0分':[Math.floor(m/1440)?`${Math.floor(m/1440)}日`:'',Math.floor(m%1440/60)?`${Math.floor(m%1440/60)}時間`:'',m%60?`${m%60}分`:''].filter(Boolean).join('');
     const fmtShard = n => n>=1e4?`${(n/1e4).toFixed(1)}万`:n.toLocaleString();
-    const defState = () => ({ table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null, sleepBase:200, sleepBonus:0, ticket:true, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',napStart:nowLocal()}] });
+    const defState = () => ({ table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null, sleepBase:200, sleepBonus:0, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',napStart:nowLocal()}] });
 
     let state = defState(), dragHandle = null;
     const baseNextExp = lv => lv >= 70 ? 0 : Math.round(EXP[lv] * state.table);
@@ -199,7 +199,7 @@
       return s;
     };
     const dailySleep = () => Math.max(1, (state.sleepBase + state.sleepBonus*28) * (state.nature===0.82?1.18:state.nature===1.22?0.82:1));
-    const napMin = exp => exp<=0?0:Math.ceil((exp*1440*100)/((state.ticket?600:150)*(state.nature===0.82?118:100)));
+    const napMin = exp => exp<=0?0:Math.ceil((exp*1440*100)/(600*(state.nature===0.82?118:100)));
 
     function sim(a,b,boostType,boostCap){
       const exp=rangeExp(a,b), mult=boostType==='mini'?4:5, nat=state.nature===0.82?1.18:state.nature===1.22?0.82:1;
@@ -218,7 +218,6 @@
     function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.startLv=Math.max(1,v-1);} render(); }
     function setNextExpOverride(v){ state.nextExpOverride = v === '' ? null : Math.max(0, +v || 0); render(); }
     function syncParams(){ state.sleepBase=+document.getElementById('sleep-base').value||0; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
-    function toggleTicket(c){ state.ticket=c; render(); }
     function resetState(){ state=defState(); render(); }
     function curSeg(){ return state.segs.find(s=>s.id===state.selId)||state.segs[0]; }
     function setSegEndLv(v){ const s=curSeg(), i=state.segs.indexOf(s), prev=i?state.segs[i-1].endLv:state.startLv; if(i===state.segs.length-1)return setLv('goal',v); s.endLv=Math.max(prev+1,Math.min(state.goalLv-1,v)); render(); }
@@ -256,9 +255,7 @@
       ['plan','cost'].forEach(t=>document.getElementById('pane-'+t).classList.toggle('hidden',t!==state.tab));
 
       document.getElementById('sleep-base').value=state.sleepBase; document.getElementById('sleep-bonus').value=state.sleepBonus;
-      document.getElementById('ticket-toggle').checked=state.ticket; document.getElementById('ticket-label').textContent=state.ticket?'ON':'OFF';
       document.getElementById('sleep-rate-text').textContent=`睡眠: ${Math.round(dailySleep())} EXP/日`;
-      document.getElementById('nap-rate-text').textContent=`おひるね: ${state.ticket?600:150} EXP/日`;
 
       document.getElementById('start-lv').value=state.startLv; document.getElementById('goal-lv').value=state.goalLv;
       document.getElementById('next-exp-input').value=curNextExp();
@@ -300,7 +297,7 @@
         [`ミニ飴ブ(${state.miniDaily}×${state.miniDays})`,`${mR.candy.toLocaleString()}個`,fmtShard(mR.shards),`ブ${mR.bUsed}個`],
         ['ガチ飴ブ',`${fR.candy.toLocaleString()}個`,fmtShard(fR.shards),'5倍'],
         ['睡眠',`${nR.sleep}日`,'0',`${Math.round(dailySleep())}/日`],
-        ['おひるね',fmtDur(nR.nap),'0',state.ticket?'券ON':'券OFF']
+        ['おひるね',fmtDur(nR.nap),'0','券ON']
       ].map(r=>`<tr><td class="py-2 font-bold">${r[0]}</td><td class="text-right font-extrabold">${r[1]}</td><td class="text-right">${r[2]}</td><td class="text-right text-slate-500">${r[3]}</td></tr>`).join('');
       document.getElementById('saved-cnt').textContent=plans().length;
     }
