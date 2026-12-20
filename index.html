@@ -2,835 +2,283 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>EXP計算（自分用） | ポケモンスリープ育成プラン</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>EXP計算（自分用）</title>
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./favicon.png">
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script>
     tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            navy: { DEFAULT: '#1E2440', light: '#2D3559', dark: '#14182D' },
-            bgBase: '#F3F5F9',
-            accent: { DEFAULT: '#FCD34D', dark: '#FBBF24', soft: '#FEF9C3', cream: '#FDF8E6' }
-          },
-          fontFamily: { sans: ['"Inter"', '"Noto Sans JP"', 'sans-serif'] }
-        }
-      }
-    }
+      theme: { extend: { colors: { navy: '#1E2440', bgBase: '#F3F5F9', accent: '#FCD34D', cream: '#FDF8E6' } } }
+    };
   </script>
   <style>
-    body { background-color: #F3F5F9; color: #1E2440; -webkit-tap-highlight-color: transparent; padding-bottom: 100px; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    input[type="range"] { -webkit-appearance: none; appearance: none; height: 8px; border-radius: 9999px; background: #E2E8F0; outline: none; }
-    input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 24px; height: 24px; border-radius: 50%; background: #FCD34D; border: 3px solid #1E2440; cursor: pointer; }
-    input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-    input[type=number] { -moz-appearance: textfield; }
+    body { background:#F3F5F9; color:#1E2440; padding-bottom:96px; -webkit-tap-highlight-color:transparent; }
+    input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+    input[type=number] { -moz-appearance:textfield; }
+    #lv-track { touch-action:none; user-select:none; }
   </style>
 </head>
-<body class="font-sans antialiased">
-
-  <header class="bg-navy text-white sticky top-0 z-40 shadow-md">
+<body>
+  <header class="bg-navy text-white sticky top-0 z-30 shadow">
     <div class="max-w-[640px] mx-auto px-4 h-14 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-navy font-bold">
-          <i class="fa-solid fa-candy-cane text-sm"></i>
-        </div>
-        <h1 class="text-base sm:text-lg font-bold tracking-tight">EXP計算 <span class="text-accent text-xs sm:text-sm font-medium ml-1">自分用</span></h1>
+      <div class="flex items-center gap-2">
+        <img src="./favicon.png" alt="" onerror="this.style.display='none'" class="w-7 h-7 rounded-full object-cover bg-accent">
+        <span class="font-bold">EXP計算 <span class="text-accent text-xs">自分用</span></span>
       </div>
-      <button type="button" onclick="resetToDefault()" class="text-xs bg-navy-light hover:bg-white/20 text-white/90 px-3 py-1.5 rounded-full transition flex items-center gap-1.5">
-        <i class="fa-solid fa-rotate-left"></i> リセット
-      </button>
+      <button type="button" onclick="resetState()" class="text-xs bg-white/15 px-3 py-1.5 rounded-full">リセット</button>
     </div>
   </header>
 
-  <main class="max-w-[640px] mx-auto px-3 sm:px-4 pt-4 space-y-4">
-    <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+  <main class="max-w-[640px] mx-auto px-3 pt-4 space-y-3 text-xs">
+    <section class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
         <div class="sm:col-span-7">
-          <label class="block text-xs font-bold text-slate-500 mb-2">経験値テーブル</label>
-          <div class="grid grid-cols-4 gap-2" id="table-selector">
-            <button type="button" data-table="1.0" class="table-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 transition text-center">
-              <i class="fa-solid fa-bolt text-amber-500 text-base mb-1"></i>
-              <span class="text-xs font-bold leading-tight">通常</span>
-              <span class="text-[10px] text-slate-500 font-medium">×1.0</span>
-            </button>
-            <button type="button" data-table="1.5" class="table-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 transition text-center">
-              <i class="fa-solid fa-dragon text-indigo-500 text-base mb-1"></i>
-              <span class="text-xs font-bold leading-tight">600族</span>
-              <span class="text-[10px] text-slate-500 font-medium">×1.5</span>
-            </button>
-            <button type="button" data-table="1.8" class="table-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 transition text-center">
-              <i class="fa-solid fa-crown text-rose-500 text-base mb-1"></i>
-              <span class="text-xs font-bold leading-tight">伝説</span>
-              <span class="text-[10px] text-slate-500 font-medium">×1.8</span>
-            </button>
-            <button type="button" data-table="2.2" class="table-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 transition text-center">
-              <svg class="w-5 h-5 mb-0.5" viewBox="0 0 36 36" fill="none" aria-hidden="true">
-                <path d="M22 25.5C27.5 26 32.5 21.5 31 15C29.8 9.8 24.5 7 20.5 9.5" stroke="#F472B6" stroke-width="2.2" stroke-linecap="round"/>
-                <circle cx="20.2" cy="9.7" r="1.4" fill="#F472B6"/>
-                <ellipse cx="16.5" cy="23.5" rx="6.2" ry="5" fill="#F9A8D4"/>
-                <path d="M10.5 14.5L9.2 8.2L14.2 12C15 11.7 15.9 11.5 16.8 11.5C17.7 11.5 18.6 11.7 19.4 12L23.5 8.2L22.5 14.5C23.1 15.4 23.4 16.5 23.4 17.7C23.4 20.7 20.4 22.8 16.8 22.8C13.2 22.8 10.2 20.7 10.2 17.7C10.2 16.5 10.4 15.4 10.5 14.5Z" fill="#F9A8D4"/>
-                <circle cx="14.2" cy="17.5" r="1" fill="#BE185D" opacity="0.7"/>
-                <circle cx="19.2" cy="17.5" r="1" fill="#BE185D" opacity="0.7"/>
+          <div class="text-slate-500 font-bold mb-1.5">経験値テーブル</div>
+          <div class="grid grid-cols-4 gap-1.5" id="table-btns">
+            <button type="button" data-table="1.0" class="py-2 rounded-xl border-2 font-bold">通常<br><span class="text-[10px] text-slate-500">×1.0</span></button>
+            <button type="button" data-table="1.5" class="py-2 rounded-xl border-2 font-bold">600族<br><span class="text-[10px] text-slate-500">×1.5</span></button>
+            <button type="button" data-table="1.8" class="py-2 rounded-xl border-2 font-bold">伝説<br><span class="text-[10px] text-slate-500">×1.8</span></button>
+            <button type="button" data-table="2.2" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center">
+              <svg class="w-4 h-4" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <path d="M22 25.5C27.5 26 32.5 21.5 31 15C29.8 9.8 24.5 7 20.5 9.5" stroke="#F472B6" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M10.5 14.5L9.2 8.2L14.2 12L19.4 12L23.5 8.2L22.5 14.5C23.4 16.5 23.4 20.7 16.8 22.8C10.2 20.7 10.2 16.5 10.5 14.5Z" fill="#F9A8D4"/>
               </svg>
-              <span class="text-xs font-bold leading-tight">幻</span>
-              <span class="text-[10px] text-slate-500 font-medium">×2.2</span>
+              幻<span class="text-[10px] text-slate-500">×2.2</span>
             </button>
           </div>
         </div>
-
-        <div class="sm:col-span-5">
-          <label class="block text-xs font-bold text-slate-500 mb-2">性格（EXP獲得量）</label>
-          <div class="flex flex-col gap-1.5" id="nature-selector">
-            <button type="button" data-nature="0.82" class="nature-btn w-full py-1.5 px-3 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition">
-              <span class="text-rose-500">▲▲</span> 上昇 <span class="text-slate-500 font-medium">(×0.82)</span>
-            </button>
-            <button type="button" data-nature="1.0" class="nature-btn w-full py-1.5 px-3 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition">
-              <span>通常</span> <span class="text-slate-500 font-medium">(×1.00)</span>
-            </button>
-            <button type="button" data-nature="1.22" class="nature-btn w-full py-1.5 px-3 rounded-xl border-2 text-xs font-bold flex items-center justify-center gap-1.5 transition">
-              <span class="text-blue-500">▼▼</span> 下降 <span class="text-slate-500 font-medium">(×1.22)</span>
-            </button>
-          </div>
+        <div class="sm:col-span-5 space-y-1" id="nature-btns">
+          <div class="text-slate-500 font-bold mb-1">性格</div>
+          <button type="button" data-nature="0.82" class="w-full py-1.5 rounded-xl border-2 font-bold">▲▲ 上昇 (×0.82)</button>
+          <button type="button" data-nature="1.0" class="w-full py-1.5 rounded-xl border-2 font-bold">通常 (×1.00)</button>
+          <button type="button" data-nature="1.22" class="w-full py-1.5 rounded-xl border-2 font-bold">▼▼ 下降 (×1.22)</button>
         </div>
       </div>
 
-      <hr class="border-slate-100">
-
-      <!-- 睡眠EXP・眠ボ・リラックスチケット共通設定 -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-slate-50 border border-slate-200/80 rounded-xl p-3">
-        <div>
-          <label for="sleep-base-exp-input" class="block text-[10px] font-bold text-slate-500 mb-1">睡眠EXP（基本）</label>
-          <input type="number" id="sleep-base-exp-input" min="0" value="200" onchange="onSleepParamsChange()" class="w-full h-9 px-2.5 text-xs font-extrabold text-navy bg-white border border-slate-200 rounded-lg">
-        </div>
-        <div>
-          <label for="sleep-bonus-count-input" class="block text-[10px] font-bold text-slate-500 mb-1">眠ボの数（+28/個）</label>
-          <input type="number" id="sleep-bonus-count-input" min="0" max="5" value="0" onchange="onSleepParamsChange()" class="w-full h-9 px-2.5 text-xs font-extrabold text-navy bg-white border border-slate-200 rounded-lg">
-        </div>
-        <div class="flex flex-col justify-between">
-          <span class="block text-[10px] font-bold text-slate-500 mb-1">リラックスチケット</span>
-          <label class="h-9 px-2.5 bg-white border border-slate-200 rounded-lg flex items-center justify-between cursor-pointer">
-            <span id="global-ticket-label" class="text-xs font-extrabold text-emerald-700">ON (600/日)</span>
-            <input type="checkbox" id="global-ticket-toggle" class="w-4 h-4 accent-emerald-600" checked onchange="onGlobalTicketChange(this.checked)">
-          </label>
-        </div>
+      <div class="grid grid-cols-3 gap-2 bg-slate-50 p-2.5 rounded-xl border">
+        <label class="space-y-1"><span class="text-[10px] text-slate-500 font-bold">睡眠EXP</span><input id="sleep-base" type="number" min="0" class="w-full h-8 px-2 bg-white border rounded-lg font-bold" onchange="syncParams()"></label>
+        <label class="space-y-1"><span class="text-[10px] text-slate-500 font-bold">眠ボ(+28)</span><input id="sleep-bonus" type="number" min="0" max="5" class="w-full h-8 px-2 bg-white border rounded-lg font-bold" onchange="syncParams()"></label>
+        <label class="space-y-1"><span class="text-[10px] text-slate-500 font-bold">リラックス</span><div class="h-8 px-2 bg-white border rounded-lg flex items-center justify-between"><span id="ticket-label" class="font-bold text-emerald-700">ON</span><input id="ticket-toggle" type="checkbox" class="accent-emerald-600" onchange="toggleTicket(this.checked)"></div></label>
       </div>
-      <div class="text-[11px] font-bold text-slate-600 flex flex-wrap items-center justify-between gap-1 -mt-2">
-        <span>睡眠1日あたり: <span id="sleep-daily-exp-label" class="text-navy font-extrabold">200 EXP</span></span>
-        <span id="ticket-rate-note" class="text-emerald-700">おひるね基準: 600 EXP/日（チケットON）</span>
+      <div class="flex justify-between text-[11px] font-bold text-slate-600">
+        <span id="sleep-rate-text"></span>
+        <span id="nap-rate-text" class="text-emerald-700"></span>
       </div>
 
-      <hr class="border-slate-100">
-
-      <div class="grid grid-cols-11 gap-2 items-start">
-        <div class="col-span-5">
-          <label class="block text-center text-xs font-bold text-slate-500 mb-1.5">開始Lv</label>
-          <div class="flex items-center gap-1">
-            <button type="button" onclick="adjustLevel('start', -1)" class="w-9 h-10 rounded-xl border border-slate-200 bg-slate-50 font-bold text-lg">−</button>
-            <input type="number" id="start-lv-input" min="1" max="69" value="15" onchange="onLevelInputChange('start', this.value)" class="w-full h-10 text-center text-lg font-extrabold text-navy border border-slate-200 rounded-xl">
-            <button type="button" onclick="adjustLevel('start', 1)" class="w-9 h-10 rounded-xl border border-slate-200 bg-slate-50 font-bold text-lg">＋</button>
+      <div class="grid grid-cols-11 gap-2 items-center">
+        <div class="col-span-5 space-y-1.5">
+          <div class="text-center text-slate-500 font-bold">開始Lv</div>
+          <div class="flex gap-1">
+            <button type="button" onclick="setLv('start',state.startLv-1)" class="w-8 h-9 border rounded-lg font-bold">−</button>
+            <input id="start-lv" type="number" min="1" max="69" class="w-full h-9 text-center border rounded-lg font-extrabold" onchange="setLv('start',+this.value)">
+            <button type="button" onclick="setLv('start',state.startLv+1)" class="w-8 h-9 border rounded-lg font-bold">＋</button>
           </div>
-          <div class="flex flex-wrap justify-center gap-1 mt-2" id="start-quick-btns"></div>
+          <div id="start-presets" class="flex flex-wrap justify-center gap-1"></div>
         </div>
-        <div class="col-span-1 flex items-center justify-center pt-7 text-slate-400">
-          <i class="fa-solid fa-arrow-right text-sm"></i>
-        </div>
-        <div class="col-span-5">
-          <label class="block text-center text-xs font-bold text-slate-500 mb-1.5">目標Lv</label>
-          <div class="flex items-center gap-1">
-            <button type="button" onclick="adjustLevel('goal', -1)" class="w-9 h-10 rounded-xl border border-slate-200 bg-slate-50 font-bold text-lg">−</button>
-            <input type="number" id="goal-lv-input" min="2" max="70" value="70" onchange="onLevelInputChange('goal', this.value)" class="w-full h-10 text-center text-lg font-extrabold text-navy border border-slate-200 rounded-xl">
-            <button type="button" onclick="adjustLevel('goal', 1)" class="w-9 h-10 rounded-xl border border-slate-200 bg-slate-50 font-bold text-lg">＋</button>
+        <div class="col-span-1 text-center text-slate-400 font-bold">→</div>
+        <div class="col-span-5 space-y-1.5">
+          <div class="text-center text-slate-500 font-bold">目標Lv</div>
+          <div class="flex gap-1">
+            <button type="button" onclick="setLv('goal',state.goalLv-1)" class="w-8 h-9 border rounded-lg font-bold">−</button>
+            <input id="goal-lv" type="number" min="2" max="70" class="w-full h-9 text-center border rounded-lg font-extrabold" onchange="setLv('goal',+this.value)">
+            <button type="button" onclick="setLv('goal',state.goalLv+1)" class="w-8 h-9 border rounded-lg font-bold">＋</button>
           </div>
-          <div class="flex flex-wrap justify-center gap-1 mt-2" id="goal-quick-btns"></div>
+          <div id="goal-presets" class="flex flex-wrap justify-center gap-1"></div>
         </div>
       </div>
 
-      <hr class="border-slate-100">
+      <div class="pt-1 space-y-3">
+        <div class="flex items-baseline justify-between">
+          <span class="font-bold text-slate-500">必要EXP <span class="text-[10px] text-slate-400">バー操作可</span></span>
+          <span class="text-2xl font-extrabold text-navy"><span id="req-exp">0</span> <span class="text-xs">EXP</span></span>
+        </div>
+        <div id="lv-track" class="relative w-full h-3 bg-slate-200 rounded-full cursor-pointer">
+          <div id="lv-bar" class="absolute top-0 h-full bg-amber-400 rounded-full pointer-events-none"></div>
+          <div data-handle="start" id="m-start" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 bg-navy border-2 border-white rounded-full shadow"><span id="l-start" class="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-bold whitespace-nowrap pointer-events-none"></span></div>
+          <div data-handle="goal" id="m-goal" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 bg-emerald-500 border-2 border-white rounded-full shadow"><span id="l-goal" class="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-bold text-emerald-700 whitespace-nowrap pointer-events-none"></span></div>
+        </div>
+      </div>
+    </section>
 
-      <div>
-        <div class="flex items-baseline justify-between mb-2">
-          <span class="text-xs font-bold text-slate-500">必要EXP</span>
-          <div class="text-right">
-            <span id="total-req-exp" class="text-2xl sm:text-3xl font-extrabold text-navy">0</span>
-            <span class="text-sm font-bold text-navy ml-1">EXP</span>
+    <div class="bg-slate-200 p-1 rounded-full grid grid-cols-3 gap-1" id="tab-btns">
+      <button type="button" data-tab="cost" class="py-2 rounded-full font-bold">必要コスト</button>
+      <button type="button" data-tab="optimize" class="py-2 rounded-full font-bold">アメ最適化</button>
+      <button type="button" data-tab="plan" class="py-2 rounded-full font-bold">育成プラン</button>
+    </div>
+
+    <section id="pane-plan" class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+      <div id="seg-cards" class="flex gap-2 overflow-x-auto pb-1"></div>
+      <div id="plan-sum" class="bg-slate-50 rounded-xl px-3 py-2 font-bold flex flex-wrap gap-3 justify-between"></div>
+      <div class="border-t pt-3 space-y-2.5">
+        <div class="flex justify-between font-bold"><span id="edit-title">区間1</span><span id="edit-exp"></span></div>
+        <div class="flex items-center gap-2">
+          <span>到達Lv</span>
+          <input id="seg-end-lv" type="number" class="w-16 h-8 text-center border rounded-lg font-bold" onchange="setSegEndLv(+this.value)">
+          <div class="grid grid-cols-3 gap-1.5 flex-1" id="method-btns">
+            <button type="button" data-m="candy" class="py-1.5 rounded-lg border-2 font-bold">アメ</button>
+            <button type="button" data-m="sleep" class="py-1.5 rounded-lg border-2 font-bold">睡眠</button>
+            <button type="button" data-m="nap" class="py-1.5 rounded-lg border-2 font-bold">おひるね</button>
           </div>
         </div>
-        <div class="pt-4 pb-1">
-          <div class="relative w-full h-2.5 bg-slate-200 rounded-full">
-            <div id="lv-progress-bar" class="absolute top-0 h-full bg-accent-dark rounded-full" style="left:20%;width:80%;"></div>
-            <div id="lv-marker-start" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-navy border-2 border-white rounded-full" style="left:20%;">
-              <span id="lv-label-start" class="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-bold text-navy whitespace-nowrap">開始15</span>
-            </div>
-            <div id="lv-marker-goal" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 bg-emerald-500 border-2 border-white rounded-full" style="left:100%;">
-              <span id="lv-label-goal" class="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-bold text-emerald-700 whitespace-nowrap">目標70</span>
-            </div>
+        <div id="nap-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
+          <div class="flex gap-2">
+            <input id="nap-start" type="datetime-local" class="flex-1 h-8 px-2 bg-white border rounded-lg font-bold" onchange="setNapStart(this.value)">
+            <button type="button" onclick="setNapStart(nowLocal())" class="px-3 bg-white border rounded-lg font-bold text-emerald-700">現在時刻</button>
+          </div>
+          <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border">
+            <div><div class="text-[10px] text-emerald-700 font-bold">引き取るべき日時</div><div id="nap-pickup" class="font-extrabold text-sm"></div></div>
+            <span id="nap-badge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px]"></span>
           </div>
         </div>
       </div>
     </section>
 
-    <div class="flex justify-center py-1">
-      <div class="bg-slate-200/80 p-1 rounded-full inline-flex w-full max-w-md">
-        <button type="button" data-tab="cost" class="tab-btn flex-1 py-2 px-2 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">必要コスト</button>
-        <button type="button" data-tab="optimize" class="tab-btn flex-1 py-2 px-2 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">アメ最適化</button>
-        <button type="button" data-tab="plan" class="tab-btn flex-1 py-2 px-2 rounded-full text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5">育成プラン</button>
+    <section id="pane-cost" class="hidden bg-white rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-2">
+        <div class="flex justify-between font-bold"><span>ミニ飴ブ（1日×日数）</span><span id="mini-cap-label"></span></div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="mini-daily" type="number" min="0" class="h-8 px-2 bg-white border rounded-lg font-bold" onchange="syncParams()">
+          <input id="mini-days" type="number" min="0" class="h-8 px-2 bg-white border rounded-lg font-bold" onchange="syncParams()">
+        </div>
       </div>
-    </div>
+      <table class="w-full text-left"><thead><tr class="border-b text-slate-500"><th class="py-1.5">方法</th><th class="text-right">量・日数</th><th class="text-right">かけら</th><th class="text-right">備考</th></tr></thead><tbody id="cost-rows" class="divide-y"></tbody></table>
+    </section>
 
-    <div id="tab-content-plan" class="space-y-4">
-      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
-          <h2 class="text-sm font-bold text-navy">育成プラン</h2>
-          <span class="text-[11px] text-slate-500">カードをタップして編集</span>
-        </div>
-        <div class="p-3 sm:p-4 overflow-x-auto no-scrollbar">
-          <div class="flex items-stretch gap-2 min-w-max" id="segments-container"></div>
-        </div>
-        <div class="bg-slate-50 border-t border-slate-100 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span class="font-bold text-slate-500">プラン合計</span>
-          <div class="flex items-center gap-3 font-bold text-navy">
-            <span>アメ <span id="sum-candy">0</span>個</span>
-            <span>かけら <span id="sum-shards">0</span></span>
-            <span>睡眠 <span id="sum-sleep">0</span>日</span>
-            <span>おひるね <span id="sum-nap">0分</span></span>
-          </div>
-        </div>
-      </section>
-
-      <section class="bg-white rounded-2xl border-2 border-navy/10 shadow-sm p-4 space-y-4" id="segment-editor-panel">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <span id="editor-seg-badge" class="bg-slate-100 text-navy text-xs font-extrabold px-2.5 py-1 rounded-lg">区間1</span>
-            <span class="text-sm font-bold text-navy">を編集</span>
-          </div>
-          <button type="button" id="delete-seg-btn" onclick="deleteSelectedSegment()" class="text-xs text-rose-500 px-2.5 py-1 rounded-lg font-bold">削除</button>
-        </div>
-
-        <div class="text-xs font-bold text-slate-600 bg-slate-50 px-3 py-2 rounded-xl flex items-center justify-between">
-          <span id="editor-seg-summary">アメ Lv.15 → Lv.70</span>
-          <span id="editor-seg-exp" class="text-navy font-extrabold">0 EXP</span>
-        </div>
-
-        <div class="space-y-2.5">
-          <label class="block text-xs font-bold text-navy">どこまで</label>
-          <div class="bg-slate-100 p-1 rounded-full flex">
-            <button type="button" id="mode-level-btn" onclick="setEditorMode('level')" class="flex-1 py-1.5 rounded-full text-xs font-bold">到達Lv</button>
-            <button type="button" id="mode-count-btn" onclick="setEditorMode('count')" class="flex-1 py-1.5 rounded-full text-xs font-bold">個数</button>
-          </div>
-          <div id="editor-target-level-box" class="flex flex-wrap items-center gap-2 pt-1">
-            <span class="text-xs font-bold text-slate-500 w-16">到達Lv</span>
-            <div class="flex items-center gap-1">
-              <button type="button" onclick="adjustSegEndLevel(-1)" class="w-8 h-9 rounded-lg border border-slate-200 bg-slate-50 font-bold">−</button>
-              <input type="number" id="seg-end-lv-input" onchange="onSegEndLvChange(this.value)" class="w-16 h-9 text-center font-extrabold border border-slate-200 rounded-lg">
-              <button type="button" onclick="adjustSegEndLevel(1)" class="w-8 h-9 rounded-lg border border-slate-200 bg-slate-50 font-bold">＋</button>
-            </div>
-            <div class="flex flex-wrap gap-1 ml-auto" id="seg-quick-lv-btns"></div>
-          </div>
-          <div id="editor-target-count-box" class="hidden flex-wrap items-center gap-2 pt-1">
-            <span class="text-xs font-bold text-slate-500 w-16">使う個数</span>
-            <div class="flex items-center gap-1">
-              <button type="button" onclick="adjustSegCandyLimit(-10)" class="w-8 h-9 rounded-lg border border-slate-200 bg-slate-50 font-bold">−</button>
-              <input type="number" id="seg-candy-limit-input" onchange="onSegCandyLimitChange(this.value)" class="w-20 h-9 text-center font-extrabold border border-slate-200 rounded-lg">
-              <button type="button" onclick="adjustSegCandyLimit(10)" class="w-8 h-9 rounded-lg border border-slate-200 bg-slate-50 font-bold">＋</button>
-            </div>
-          </div>
-        </div>
-
-        <hr class="border-slate-100">
-
-        <div class="space-y-2.5">
-          <label class="block text-xs font-bold text-navy">なにで</label>
-          <div class="grid grid-cols-3 gap-2" id="method-cards">
-            <button type="button" data-method="candy" onclick="setSegMethod('candy')" class="method-card p-2.5 rounded-xl border-2 text-center">
-              <div class="text-xs font-bold text-slate-600 mb-1">アメ</div>
-              <div id="card-candy-val" class="text-sm font-extrabold text-navy">0個</div>
-              <div id="card-candy-sub" class="text-[10px] text-slate-500 mt-0.5">かけら 0</div>
-            </button>
-            <button type="button" data-method="sleep" onclick="setSegMethod('sleep')" class="method-card p-2.5 rounded-xl border-2 text-center">
-              <div class="text-xs font-bold text-slate-600 mb-1">睡眠</div>
-              <div id="card-sleep-val" class="text-sm font-extrabold text-navy">0日</div>
-              <div id="card-sleep-sub" class="text-[10px] text-slate-500 mt-0.5">EXP200/日</div>
-            </button>
-            <button type="button" data-method="nap" onclick="setSegMethod('nap')" class="method-card p-2.5 rounded-xl border-2 text-center">
-              <div class="text-xs font-bold text-slate-600 mb-1">おひるね</div>
-              <div id="card-nap-val" class="text-xs sm:text-sm font-extrabold text-navy">0分</div>
-              <div id="card-nap-sub" class="text-[10px] text-slate-500 mt-0.5">チケット ON</div>
-            </button>
-          </div>
-        </div>
-
-        <div id="boost-settings-box" class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-navy">アメブ</span>
-              <span id="boost-status-text" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">OFF</span>
-            </div>
-            <input type="checkbox" id="boost-toggle" class="w-5 h-5 accent-navy" onchange="onBoostToggle(this.checked)">
-          </div>
-          <div id="boost-detail-controls" class="space-y-3 opacity-50 pointer-events-none">
-            <div class="flex gap-2">
-              <button type="button" id="boost-mini-btn" onclick="setBoostType('mini')" class="px-3.5 py-1 rounded-full text-xs font-bold">ミニ</button>
-              <button type="button" id="boost-full-btn" onclick="setBoostType('full')" class="px-3.5 py-1 rounded-full text-xs font-bold">ガチ</button>
-            </div>
-            <div class="flex items-center gap-2">
-              <button type="button" onclick="adjustBoostCount(-10)" class="w-8 h-8 rounded-lg border bg-white font-bold">−</button>
-              <input type="number" id="boost-count-input" onchange="onBoostCountChange(this.value)" class="w-20 h-8 text-center font-extrabold border rounded-lg bg-white">
-              <button type="button" onclick="adjustBoostCount(10)" class="w-8 h-8 rounded-lg border bg-white font-bold">＋</button>
-              <button type="button" onclick="setBoostQuick('max')" class="ml-auto text-xs font-bold px-2.5 py-1 rounded-lg bg-white border">最大</button>
-            </div>
-            <input type="range" id="boost-slider" min="0" max="500" value="350" class="w-full" oninput="onBoostSliderChange(this.value)">
-            <div class="flex justify-between text-[11px] font-bold text-slate-600">
-              <span id="boost-breakdown-text"></span>
-              <span id="boost-shards-text"></span>
-            </div>
-          </div>
-        </div>
-
-        <div id="ohirune-settings-box" class="hidden bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-200/80 space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-bold text-navy">リラックスチケット</span>
-              <span id="nap-ticket-status-text" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-600 text-white">ON (600/日)</span>
-            </div>
-            <input type="checkbox" id="nap-ticket-toggle" class="w-5 h-5 accent-emerald-600" checked onchange="onNapTicketToggle(this.checked)">
-          </div>
-          <div class="pt-2 border-t border-emerald-200/80 space-y-2">
-            <label for="nap-start-datetime" class="block text-xs font-bold text-navy">預けた日時</label>
-            <div class="flex items-center gap-2">
-              <input type="datetime-local" id="nap-start-datetime" onchange="onNapStartTimeChange(this.value)" class="flex-1 min-w-0 h-9 px-2.5 text-xs font-bold bg-white border border-emerald-200 rounded-lg">
-              <button type="button" onclick="setNapStartTimeNow()" class="shrink-0 h-9 px-3 bg-white text-emerald-700 border border-emerald-300 rounded-lg text-xs font-bold">現在時刻</button>
-            </div>
-            <div class="bg-white rounded-xl p-3 border border-emerald-300/90 flex items-center justify-between gap-2">
-              <div>
-                <div class="text-[10px] font-bold text-emerald-700">引き取るべき日時</div>
-                <div id="nap-pickup-datetime" class="text-sm sm:text-base font-extrabold text-navy mt-0.5">----/--/-- --:--</div>
-              </div>
-              <div class="text-right">
-                <span id="nap-pickup-duration-badge" class="inline-block text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-1 rounded-full">0分後</span>
-                <div id="nap-pickup-remaining" class="text-[10px] font-bold text-slate-500 mt-1"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <div id="tab-content-cost" class="hidden space-y-4">
-      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-4">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-bold text-navy">育成方法の比較</h2>
-          <span id="cost-range-label" class="text-xs font-bold bg-slate-100 px-2 py-0.5 rounded-lg">Lv15 → Lv70</span>
-        </div>
-
-        <!-- ミニ飴ブ（1日50個×日数・手入力）設定 -->
-        <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 space-y-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-navy">ミニ飴ブ条件（1日あたり × 日数）</span>
-            <span id="cost-mini-daily-cap-label" class="text-[11px] font-bold text-amber-800">上限: 0個</span>
-          </div>
-          <div class="grid grid-cols-2 gap-2.5">
-            <div>
-              <label for="cost-mini-daily-input" class="block text-[10px] font-bold text-slate-600 mb-1">1日あたりの個数</label>
-              <input type="number" id="cost-mini-daily-input" min="0" value="50" onchange="onCostMiniParamsChange()" class="w-full h-9 px-2.5 text-xs font-extrabold text-navy bg-white border border-amber-200 rounded-lg">
-            </div>
-            <div>
-              <label for="cost-mini-days-input" class="block text-[10px] font-bold text-slate-600 mb-1">日数（手入力）</label>
-              <input type="number" id="cost-mini-days-input" min="0" value="7" onchange="onCostMiniParamsChange()" class="w-full h-9 px-2.5 text-xs font-extrabold text-navy bg-white border border-amber-200 rounded-lg">
-            </div>
-          </div>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs text-left">
-            <thead>
-              <tr class="border-b text-slate-500">
-                <th class="py-2">方法</th>
-                <th class="py-2 text-right">必要量・日数</th>
-                <th class="py-2 text-right">かけら</th>
-                <th class="py-2 text-right">備考</th>
-              </tr>
-            </thead>
-            <tbody id="cost-comparison-tbody" class="divide-y divide-slate-100"></tbody>
-          </table>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 pt-1 text-center">
-          <div class="bg-slate-50 rounded-xl p-2"><div class="text-[10px] text-slate-500">S</div><div id="handy-s-val" class="font-extrabold">0</div></div>
-          <div class="bg-slate-50 rounded-xl p-2"><div class="text-[10px] text-slate-500">M</div><div id="handy-m-val" class="font-extrabold">0</div></div>
-          <div class="bg-slate-50 rounded-xl p-2"><div class="text-[10px] text-slate-500">L</div><div id="handy-l-val" class="font-extrabold">0</div></div>
-        </div>
-      </section>
-    </div>
-
-    <div id="tab-content-optimize" class="hidden space-y-4">
-      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 space-y-4">
-        <h2 class="text-sm font-bold text-navy">アメブ効率シミュレーター</h2>
-        <div class="grid grid-cols-2 gap-3">
-          <input type="number" id="opt-candy-input" value="350" onchange="renderOptimizeTab()" class="h-10 px-3 text-sm font-extrabold border rounded-xl">
-          <select id="opt-boost-type" onchange="renderOptimizeTab()" class="h-10 px-3 text-sm font-bold border rounded-xl bg-white">
-            <option value="mini">ミニ (4倍)</option>
-            <option value="full">ガチ (5倍)</option>
-          </select>
-        </div>
-        <div id="opt-result-box" class="bg-accent-cream border border-accent-dark/60 rounded-xl p-3.5 space-y-2"></div>
-        <button type="button" onclick="applyOptimizationToPlan()" class="w-full py-2.5 bg-navy text-white text-xs font-bold rounded-xl">区間1に反映</button>
-      </section>
-    </div>
+    <section id="pane-optimize" class="hidden bg-white rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="grid grid-cols-2 gap-2">
+        <input id="opt-budget" type="number" value="350" class="h-9 px-2.5 border rounded-lg font-bold" onchange="renderOptimize()">
+        <select id="opt-type" class="h-9 px-2.5 border rounded-lg font-bold bg-white" onchange="renderOptimize()">
+          <option value="mini">ミニ (4倍)</option><option value="full">ガチ (5倍)</option>
+        </select>
+      </div>
+      <div id="opt-out" class="bg-cream border border-amber-300 rounded-xl p-3 font-bold"></div>
+    </section>
   </main>
 
-  <div class="fixed bottom-0 left-0 right-0 z-40 bg-bgBase/95 pt-3 pb-3 px-3 sm:px-4">
-    <div class="max-w-[640px] mx-auto flex gap-2.5">
-      <button type="button" onclick="saveCurrentPlan()" class="flex-1 h-12 bg-accent text-navy font-extrabold text-sm rounded-full shadow-lg">この条件で保存</button>
-      <button type="button" onclick="openSavedModal()" class="flex-1 h-12 bg-white text-navy font-bold text-sm rounded-full shadow-md border">保存したプラン <span id="saved-count-badge" class="bg-slate-100 px-2 py-0.5 rounded-full text-xs">0</span></button>
-    </div>
+  <div class="fixed bottom-0 inset-x-0 bg-bgBase/95 p-3 flex gap-2 max-w-[640px] mx-auto">
+    <button type="button" onclick="savePlan()" class="flex-1 h-11 bg-accent text-navy font-extrabold rounded-full shadow">保存</button>
+    <button type="button" onclick="toggleModal(true)" class="flex-1 h-11 bg-white border font-bold rounded-full shadow">保存済み (<span id="saved-cnt">0</span>)</button>
   </div>
 
-  <div id="saved-modal" class="fixed inset-0 z-50 hidden">
-    <div class="absolute inset-0 bg-navy/50" onclick="closeSavedModal()"></div>
-    <div class="absolute bottom-0 left-0 right-0 sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:max-w-md bg-white rounded-t-3xl sm:rounded-3xl p-4 space-y-3 max-h-[80vh] overflow-y-auto">
-      <div class="flex items-center justify-between border-b pb-2">
-        <h3 class="font-bold text-navy">保存したプラン</h3>
-        <button type="button" onclick="closeSavedModal()" class="w-8 h-8 rounded-full bg-slate-100 font-bold">×</button>
-      </div>
-      <div id="saved-plans-list" class="space-y-2"></div>
-    </div>
-  </div>
-
-  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-navy text-white text-xs font-bold px-4 py-2.5 rounded-full opacity-0 pointer-events-none transition-all duration-300">
-    <span id="toast-msg">保存しました</span>
+  <div id="modal" class="fixed inset-0 z-50 hidden bg-navy/50 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)toggleModal(false)">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-2 max-h-[75vh] overflow-y-auto text-xs" id="modal-list"></div>
   </div>
 
   <script>
-    const BASE_NEXT_EXP = [
-      0, 54,71,108,128,164,202,244,274,315,345,
-      376,407,419,429,440,454,469,483,497,515,
-      537,557,579,600,622,645,668,691,715,742,
-      768,795,822,850,878,906,935,964,993,1024,
-      1055,1086,1118,1150,1183,1216,1250,1284,1319,1355,
-      1410,1470,1530,1595,1660,1730,1800,1875,1950,2030,
-      2115,2200,2290,2385,2480,2580,2685,2790,2900,0
-    ];
-    const SHARD_COST_PER_CANDY = [
-      0, 14,18,22,27,30,34,39,44,48,50,
-      52,55,58,61,64,67,70,74,78,82,
-      86,90,95,100,105,111,117,123,130,136,
-      143,151,159,167,176,185,194,204,214,225,
-      236,248,260,273,286,300,315,330,346,362,
-      380,399,419,440,462,485,509,534,560,588,
-      617,648,680,714,750,787,826,867,910,955
-    ];
+    const EXP = [0,54,71,108,128,164,202,244,274,315,345,376,407,419,429,440,454,469,483,497,515,537,557,579,600,622,645,668,691,715,742,768,795,822,850,878,906,935,964,993,1024,1055,1086,1118,1150,1183,1216,1250,1284,1319,1355,1410,1470,1530,1595,1660,1730,1800,1875,1950,2030,2115,2200,2290,2385,2480,2580,2685,2790,2900,0];
+    const SHARD = [0,14,18,22,27,30,34,39,44,48,50,52,55,58,61,64,67,70,74,78,82,86,90,95,100,105,111,117,123,130,136,143,151,159,167,176,185,194,204,214,225,236,248,260,273,286,300,315,330,346,362,380,399,419,440,462,485,509,534,560,588,617,648,680,714,750,787,826,867,910,955];
+    const KEY = 'pksl_exp_v2';
+    const pad = n => String(n).padStart(2,'0');
+    const nowLocal = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const fmtDt = d => `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const fmtDur = m => m<=0?'0分':[Math.floor(m/1440)?`${Math.floor(m/1440)}日`:'',Math.floor(m%1440/60)?`${Math.floor(m%1440/60)}時間`:'',m%60?`${m%60}分`:''].filter(Boolean).join('');
+    const fmtShard = n => n>=1e4?`${(n/1e4).toFixed(1)}万`:n.toLocaleString();
+    const defState = () => ({ table:1.0, nature:1.0, startLv:15, goalLv:70, sleepBase:200, sleepBonus:0, ticket:true, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',napStart:nowLocal()}] });
 
-    function getBaseCandyExp(lv) { return lv < 25 ? 35 : (lv < 30 ? 30 : 25); }
-    function getNextExp(lv, tableMult) { return lv >= 70 ? 0 : Math.round(BASE_NEXT_EXP[lv] * tableMult); }
-    function getRangeExp(startLv, endLv, tableMult) {
-      let total = 0;
-      for (let lv = startLv; lv < endLv; lv++) total += getNextExp(lv, tableMult);
-      return total;
-    }
-    function getEffectiveCandyExp(lv, natureMult, isBoost) {
-      const natureGainMult = natureMult === 0.82 ? 1.18 : (natureMult === 1.22 ? 0.82 : 1.0);
-      return Math.round(getBaseCandyExp(lv) * natureGainMult * (isBoost ? 2.0 : 1.0));
-    }
-    function getDailySleepExp(baseExp, bonusCount) {
-      return Math.max(0, Math.floor(baseExp)) + Math.max(0, Math.floor(bonusCount)) * 28;
-    }
-    function calcOhiruneMinutes(targetEXP, natureMult, ticketOn) {
-      if (targetEXP <= 0) return 0;
-      const dailyRate = ticketOn ? 600 : 150;
-      const mult = natureMult === 0.82 ? 118 : 100;
-      return Math.ceil((targetEXP * 1440 * 100) / (dailyRate * mult));
-    }
-    function formatDuration(totalMinutes) {
-      if (totalMinutes <= 0) return '0分';
-      const d = Math.floor(totalMinutes / 1440);
-      const rem = totalMinutes % 1440;
-      const h = Math.floor(rem / 60);
-      const m = rem % 60;
-      const parts = [];
-      if (d > 0) parts.push(`${d}日`);
-      if (h > 0) parts.push(`${h}時間`);
-      if (m > 0 || parts.length === 0) parts.push(`${m}分`);
-      return parts.join('');
-    }
-    function toDatetimeLocalValue(date) {
-      const p = n => String(n).padStart(2, '0');
-      return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}T${p(date.getHours())}:${p(date.getMinutes())}`;
-    }
-    function formatPickupDateTime(date) {
-      const p = n => String(n).padStart(2, '0');
-      return `${date.getFullYear()}/${p(date.getMonth() + 1)}/${p(date.getDate())} ${p(date.getHours())}:${p(date.getMinutes())}`;
-    }
-    function formatShortDateTime(date) {
-      const p = n => String(n).padStart(2, '0');
-      return `${date.getMonth() + 1}/${date.getDate()} ${p(date.getHours())}:${p(date.getMinutes())}`;
-    }
-    function formatShards(num) { return num >= 10000 ? (num / 10000).toFixed(1) + '万' : num.toLocaleString(); }
+    let state = defState(), dragHandle = null;
+    const rangeExp = (a,b) => { let s=0; for(let i=a;i<b;i++) s+=Math.round(EXP[i]*state.table); return s; };
+    const dailySleep = () => Math.max(1, (state.sleepBase + state.sleepBonus*28) * (state.nature===0.82?1.18:state.nature===1.22?0.82:1));
+    const napMin = exp => exp<=0?0:Math.ceil((exp*1440*100)/((state.ticket?600:150)*(state.nature===0.82?118:100)));
 
-    function simulateSegment(startLv, endLv, tableMult, natureMult, boostEnabled, boostType, boostCount, relaxTicketOn = true, sleepBaseExp = 200, sleepBonusCount = 0) {
-      const rangeExp = getRangeExp(startLv, endLv, tableMult);
-      const shardBoostMult = boostType === 'mini' ? 4 : 5;
-      let currentLv = startLv, expInLv = 0;
-      let boostLeft = boostEnabled ? Math.max(0, Math.floor(boostCount)) : 0;
-      let boostUsed = 0, normalUsed = 0, shards = 0, guard = 0;
-      while (currentLv < endLv && guard < 30000) {
-        guard++;
-        const isBoost = boostLeft > 0;
-        shards += SHARD_COST_PER_CANDY[currentLv] * (isBoost ? shardBoostMult : 1);
-        if (isBoost) { boostUsed++; boostLeft--; } else { normalUsed++; }
-        expInLv += getEffectiveCandyExp(currentLv, natureMult, isBoost);
-        while (currentLv < endLv && expInLv >= getNextExp(currentLv, tableMult)) {
-          expInLv -= getNextExp(currentLv, tableMult);
-          currentLv++;
-        }
+    function sim(a,b,boostType,boostCap){
+      const exp=rangeExp(a,b), mult=boostType==='mini'?4:5, nat=state.nature===0.82?1.18:state.nature===1.22?0.82:1;
+      let lv=a,rem=0,left=boostCap,bUsed=0,nUsed=0,shards=0,g=0;
+      while(lv<b && g++<3e4){ const isB=left>0; shards+=SHARD[lv]*(isB?mult:1); isB?(bUsed++,left--):nUsed++; rem+=Math.round((lv<25?35:lv<30?30:25)*nat*(isB?2:1)); while(lv<b && rem>=Math.round(EXP[lv]*state.table)){rem-=Math.round(EXP[lv]*state.table);lv++;} }
+      return {exp,candy:bUsed+nUsed,bUsed,shards,sleep:Math.ceil(exp/dailySleep()),nap:napMin(exp)};
+    }
+
+    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.startLv=Math.max(1,v-1);} render(); }
+    function syncParams(){ state.sleepBase=+document.getElementById('sleep-base').value||0; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
+    function toggleTicket(c){ state.ticket=c; render(); }
+    function resetState(){ state=defState(); render(); }
+    function curSeg(){ return state.segs.find(s=>s.id===state.selId)||state.segs[0]; }
+    function setSegEndLv(v){ const s=curSeg(), i=state.segs.indexOf(s), prev=i?state.segs[i-1].endLv:state.startLv; if(i===state.segs.length-1)return setLv('goal',v); s.endLv=Math.max(prev+1,Math.min(state.goalLv-1,v)); render(); }
+    function setNapStart(v){ curSeg().napStart=v; render(); }
+
+    function render(){
+      state.segs[state.segs.length-1].endLv=state.goalLv;
+      document.querySelectorAll('#table-btns button').forEach(b=>b.classList.toggle('border-navy',+b.dataset.table===state.table)!==undefined && (b.className=`py-2 rounded-xl border-2 font-bold ${+b.dataset.table===state.table?'border-navy bg-cream':'border-slate-200'} flex flex-col items-center`));
+      document.querySelectorAll('#nature-btns button').forEach(b=>b.className=`w-full py-1.5 rounded-xl border-2 font-bold ${+b.dataset.nature===state.nature?'border-navy bg-slate-100':'border-slate-200'}`);
+      document.querySelectorAll('#tab-btns button').forEach(b=>b.className=`py-2 rounded-full font-bold ${b.dataset.tab===state.tab?'bg-navy text-white':'text-slate-600'}`);
+      ['plan','cost','optimize'].forEach(t=>document.getElementById('pane-'+t).classList.toggle('hidden',t!==state.tab));
+
+      document.getElementById('sleep-base').value=state.sleepBase; document.getElementById('sleep-bonus').value=state.sleepBonus;
+      document.getElementById('ticket-toggle').checked=state.ticket; document.getElementById('ticket-label').textContent=state.ticket?'ON':'OFF';
+      document.getElementById('sleep-rate-text').textContent=`睡眠: ${Math.round(dailySleep())} EXP/日`;
+      document.getElementById('nap-rate-text').textContent=`おひるね: ${state.ticket?600:150} EXP/日`;
+
+      document.getElementById('start-lv').value=state.startLv; document.getElementById('goal-lv').value=state.goalLv;
+      const exp=rangeExp(state.startLv,state.goalLv); document.getElementById('req-exp').textContent=exp.toLocaleString();
+      const sP=(state.startLv-1)/69*100, gP=(state.goalLv-1)/69*100;
+      document.getElementById('lv-bar').style.cssText=`left:${sP}%;width:${Math.max(0,gP-sP)}%`;
+      document.getElementById('m-start').style.left=sP+'%'; document.getElementById('l-start').textContent=`開始${state.startLv}`;
+      document.getElementById('m-goal').style.left=gP+'%'; document.getElementById('l-goal').textContent=`目標${state.goalLv}`;
+
+      let prev=state.startLv, tot={c:0,s:0,sl:0,n:0}, cards='';
+      state.segs.forEach((seg,i)=>{
+        const r=sim(prev,seg.endLv,seg.boostType,0);
+        seg.method==='candy'?(tot.c+=r.candy,tot.s+=r.shards):seg.method==='sleep'?(tot.sl+=r.sleep):(tot.n+=r.nap);
+        cards+=`<div onclick="state.selId=${seg.id};render()" class="w-32 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-navy bg-cream':'border-slate-200'}"><div class="font-extrabold">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-slate-600 mt-1">${seg.method==='candy'?`${r.candy}個 / ${fmtShard(r.shards)}`:seg.method==='sleep'?`${r.sleep}日`:fmtDur(r.nap)}</div></div>`;
+        prev=seg.endLv;
+      });
+      document.getElementById('seg-cards').innerHTML=cards;
+      document.getElementById('plan-sum').innerHTML=`<span>アメ ${tot.c.toLocaleString()}個</span><span>かけら ${fmtShard(tot.s)}</span><span>睡眠 ${tot.sl}日</span><span>おひるね ${fmtDur(tot.n)}</span>`;
+
+      const s=curSeg(), si=state.segs.indexOf(s), sp=si?state.segs[si-1].endLv:state.startLv, sr=sim(sp,s.endLv,s.boostType,0);
+      document.getElementById('edit-title').textContent=`区間${si+1} (Lv${sp}→${s.endLv})`; document.getElementById('edit-exp').textContent=`${sr.exp.toLocaleString()} EXP`;
+      document.getElementById('seg-end-lv').value=s.endLv;
+      document.querySelectorAll('#method-btns button').forEach(b=>b.className=`py-1.5 rounded-lg border-2 font-bold ${b.dataset.m===s.method?'border-navy bg-cream':'border-slate-200'}`);
+      const nb=document.getElementById('nap-box'); nb.classList.toggle('hidden',s.method!=='nap');
+      if(s.method==='nap'){
+        document.getElementById('nap-start').value=s.napStart||nowLocal();
+        const sd=new Date(s.napStart||nowLocal()), pd=new Date(sd.getTime()+sr.nap*6e4);
+        document.getElementById('nap-pickup').textContent=fmtDt(pd);
+        document.getElementById('nap-badge').textContent=`${fmtDur(sr.nap)}後`;
       }
-      const sleepGainMult = natureMult === 0.82 ? 1.18 : (natureMult === 1.22 ? 0.82 : 1.0);
-      const dailySleepExp = Math.max(1, getDailySleepExp(sleepBaseExp, sleepBonusCount) * sleepGainMult);
-      return {
-        exp: rangeExp,
-        totalCandies: boostUsed + normalUsed,
-        boostCandiesUsed: boostUsed,
-        normalCandiesUsed: normalUsed,
-        shards,
-        sleepDays: Math.ceil(rangeExp / dailySleepExp),
-        napMinutes: calcOhiruneMinutes(rangeExp, natureMult, relaxTicketOn)
-      };
+
+      const cap=state.miniDaily*state.miniDays;
+      document.getElementById('mini-daily').value=state.miniDaily; document.getElementById('mini-days').value=state.miniDays;
+      document.getElementById('mini-cap-label').textContent=`上限 ${cap.toLocaleString()}個`;
+      const nR=sim(state.startLv,state.goalLv,'mini',0), mR=sim(state.startLv,state.goalLv,'mini',cap), fR=sim(state.startLv,state.goalLv,'full',1e9);
+      document.getElementById('cost-rows').innerHTML=[
+        ['通常アメ',`${nR.candy.toLocaleString()}個`,fmtShard(nR.shards),'節約'],
+        [`ミニ飴ブ(${state.miniDaily}×${state.miniDays})`,`${mR.candy.toLocaleString()}個`,fmtShard(mR.shards),`ブ${mR.bUsed}個`],
+        ['ガチ飴ブ',`${fR.candy.toLocaleString()}個`,fmtShard(fR.shards),'5倍'],
+        ['睡眠',`${nR.sleep}日`,'0',`${Math.round(dailySleep())}/日`],
+        ['おひるね',fmtDur(nR.nap),'0',state.ticket?'券ON':'券OFF']
+      ].map(r=>`<tr><td class="py-2 font-bold">${r[0]}</td><td class="text-right font-extrabold">${r[1]}</td><td class="text-right">${r[2]}</td><td class="text-right text-slate-500">${r[3]}</td></tr>`).join('');
+      renderOptimize();
+      document.getElementById('saved-cnt').textContent=plans().length;
     }
 
-    const DEFAULT_STATE = {
-      tableMult: 1.0, natureMult: 1.0, startLv: 15, goalLv: 70,
-      sleepBaseExp: 200, sleepBonusCount: 0, relaxTicketOn: true,
-      costMiniDaily: 50, costMiniDays: 7,
-      activeTab: 'plan', selectedSegmentId: 1,
-      segments: [{
-        id: 1, endLv: 70, mode: 'level', candyLimit: 100, method: 'candy',
-        boostEnabled: false, boostType: 'mini', boostCount: 350,
-        relaxTicketOn: true, napStartTime: toDatetimeLocalValue(new Date())
-      }]
-    };
-    let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-    let nextSegmentId = 2;
-    const STORAGE_KEY = 'pokesleep_exp_plans_v1';
-
-    function init() {
-      document.getElementById('start-quick-btns').innerHTML = [10,15,20,25,30,40,50,60].map(lv =>
-        `<button type="button" data-lv="${lv}" onclick="setStartLevel(${lv})" class="start-qbtn w-8 h-7 text-[11px] font-bold rounded-lg border">${lv}</button>`
-      ).join('');
-      document.getElementById('goal-quick-btns').innerHTML = [30,50,60,70].map(lv =>
-        `<button type="button" data-lv="${lv}" onclick="setGoalLevel(${lv})" class="goal-qbtn w-9 h-7 text-[11px] font-bold rounded-lg border">${lv}</button>`
-      ).join('');
-      document.querySelectorAll('.table-btn').forEach(b => b.addEventListener('click', () => { state.tableMult = parseFloat(b.dataset.table); updateAll(); }));
-      document.querySelectorAll('.nature-btn').forEach(b => b.addEventListener('click', () => { state.natureMult = parseFloat(b.dataset.nature); updateAll(); }));
-      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => { state.activeTab = b.dataset.tab; updateAll(); }));
-      updateAll();
-      updateSavedCountBadge();
+    function renderOptimize(){
+      const b=+document.getElementById('opt-budget').value||0, t=document.getElementById('opt-type').value;
+      const n=sim(state.startLv,state.goalLv,t,0), o=sim(state.startLv,state.goalLv,t,b);
+      document.getElementById('opt-out').textContent=`節約 −${Math.max(0,n.candy-o.candy).toLocaleString()}個 / かけら ${fmtShard(o.shards)}`;
     }
 
-    function updateAll() {
-      state.segments[state.segments.length - 1].endLv = state.goalLv;
-      renderConditionsCard();
-      renderTabs();
-      renderPlanTab();
-      renderCostTab();
-      renderOptimizeTab();
+    const plans = () => JSON.parse(localStorage.getItem(KEY)||'[]');
+    function savePlan(){ const p=plans(); p.unshift({id:Date.now(),title:`Lv${state.startLv}→${state.goalLv}`,d:JSON.parse(JSON.stringify(state))}); localStorage.setItem(KEY,JSON.stringify(p)); render(); }
+    function toggleModal(open){
+      const m=document.getElementById('modal'); m.classList.toggle('hidden',!open); if(!open)return;
+      const p=plans();
+      document.getElementById('modal-list').innerHTML=p.length?p.map(x=>`<div class="flex justify-between items-center py-2 border-b"><span class="font-bold">${x.title}</span><div class="flex gap-1"><button onclick="state=JSON.parse(JSON.stringify(${JSON.stringify(x.d)}));toggleModal(false);render()" class="px-2.5 py-1 bg-navy text-white rounded">復元</button><button onclick="localStorage.setItem('${KEY}',JSON.stringify(plans().filter(z=>z.id!==${x.id})));toggleModal(true);render()" class="px-2 py-1 text-rose-500">削除</button></div></div>`).join(''):'<div class="text-center text-slate-400 py-4">保存なし</div>';
     }
 
-    function renderConditionsCard() {
-      document.querySelectorAll('.table-btn').forEach(btn => {
-        const active = parseFloat(btn.dataset.table) === state.tableMult;
-        btn.className = active
-          ? 'table-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 border-navy bg-accent-cream text-center'
-          : 'table-btn flex flex-col items-center justify-center py-2.5 px-1 rounded-xl border-2 border-slate-200 bg-white text-center';
-      });
-      document.querySelectorAll('.nature-btn').forEach(btn => {
-        const active = parseFloat(btn.dataset.nature) === state.natureMult;
-        btn.className = active
-          ? 'nature-btn w-full py-1.5 px-3 rounded-xl border-2 border-navy bg-slate-100 text-navy text-xs font-bold flex items-center justify-center gap-1.5'
-          : 'nature-btn w-full py-1.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-bold flex items-center justify-center gap-1.5';
-      });
+    document.getElementById('start-presets').innerHTML=[10,15,20,25,30,40,50,60].map(v=>`<button type="button" onclick="setLv('start',${v})" class="px-1.5 py-0.5 border rounded text-[10px] font-bold">${v}</button>`).join('');
+    document.getElementById('goal-presets').innerHTML=[30,50,60,70].map(v=>`<button type="button" onclick="setLv('goal',${v})" class="px-2 py-0.5 border rounded text-[10px] font-bold">${v}</button>`).join('');
+    document.querySelectorAll('#table-btns button').forEach(b=>b.onclick=()=>{state.table=+b.dataset.table;render();});
+    document.querySelectorAll('#nature-btns button').forEach(b=>b.onclick=()=>{state.nature=+b.dataset.nature;render();});
+    document.querySelectorAll('#tab-btns button').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render();});
+    document.querySelectorAll('#method-btns button').forEach(b=>b.onclick=()=>{curSeg().method=b.dataset.m;render();});
 
-      document.getElementById('sleep-base-exp-input').value = state.sleepBaseExp;
-      document.getElementById('sleep-bonus-count-input').value = state.sleepBonusCount;
-      document.getElementById('global-ticket-toggle').checked = state.relaxTicketOn;
-      document.getElementById('global-ticket-label').textContent = state.relaxTicketOn ? 'ON (600/日)' : 'OFF (150/日)';
-      document.getElementById('global-ticket-label').className = state.relaxTicketOn ? 'text-xs font-extrabold text-emerald-700' : 'text-xs font-extrabold text-slate-500';
-      const dailySleepExp = getDailySleepExp(state.sleepBaseExp, state.sleepBonusCount);
-      document.getElementById('sleep-daily-exp-label').textContent = `${dailySleepExp} EXP（基本${state.sleepBaseExp}+眠ボ${state.sleepBonusCount}×28）`;
-      document.getElementById('ticket-rate-note').textContent = state.relaxTicketOn ? 'おひるね基準: 600 EXP/日（リラックスチケットON）' : 'おひるね基準: 150 EXP/日（リラックスチケットOFF）';
-
-      document.getElementById('start-lv-input').value = state.startLv;
-      document.getElementById('goal-lv-input').value = state.goalLv;
-      document.querySelectorAll('.start-qbtn').forEach(b => { b.className = parseInt(b.dataset.lv) === state.startLv ? 'start-qbtn w-8 h-7 text-[11px] font-extrabold rounded-lg border-2 border-navy bg-slate-100' : 'start-qbtn w-8 h-7 text-[11px] font-bold rounded-lg border border-slate-200 bg-white'; });
-      document.querySelectorAll('.goal-qbtn').forEach(b => { b.className = parseInt(b.dataset.lv) === state.goalLv ? 'goal-qbtn w-9 h-7 text-[11px] font-extrabold rounded-lg border-2 border-navy bg-slate-100' : 'goal-qbtn w-9 h-7 text-[11px] font-bold rounded-lg border border-slate-200 bg-white'; });
-      document.getElementById('total-req-exp').textContent = getRangeExp(state.startLv, state.goalLv, state.tableMult).toLocaleString();
-      const sPct = ((state.startLv - 1) / 69) * 100, gPct = ((state.goalLv - 1) / 69) * 100;
-      document.getElementById('lv-progress-bar').style.left = `${sPct}%`;
-      document.getElementById('lv-progress-bar').style.width = `${Math.max(0, gPct - sPct)}%`;
-      document.getElementById('lv-marker-start').style.left = `${sPct}%`;
-      document.getElementById('lv-label-start').textContent = `開始${state.startLv}`;
-      document.getElementById('lv-marker-goal').style.left = `${gPct}%`;
-      document.getElementById('lv-label-goal').textContent = `目標${state.goalLv}`;
-    }
-
-    function renderTabs() {
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        b.className = b.dataset.tab === state.activeTab
-          ? 'tab-btn flex-1 py-2 px-2 rounded-full text-xs sm:text-sm font-bold bg-navy text-white shadow'
-          : 'tab-btn flex-1 py-2 px-2 rounded-full text-xs sm:text-sm font-bold text-slate-600';
-      });
-      document.getElementById('tab-content-cost').classList.toggle('hidden', state.activeTab !== 'cost');
-      document.getElementById('tab-content-optimize').classList.toggle('hidden', state.activeTab !== 'optimize');
-      document.getElementById('tab-content-plan').classList.toggle('hidden', state.activeTab !== 'plan');
-    }
-
-    function renderPlanTab() {
-      let prevLv = state.startLv, totalCandy = 0, totalShards = 0, totalSleep = 0, totalNap = 0;
-      let html = '';
-      state.segments.forEach((seg, idx) => {
-        const ticketOn = seg.relaxTicketOn !== false;
-        const sim = simulateSegment(prevLv, seg.endLv, state.tableMult, state.natureMult, seg.boostEnabled, seg.boostType, seg.boostCount, ticketOn, state.sleepBaseExp, state.sleepBonusCount);
-        if (seg.method === 'candy') { totalCandy += sim.totalCandies; totalShards += sim.shards; }
-        else if (seg.method === 'sleep') { totalSleep += sim.sleepDays; }
-        else { totalNap += sim.napMinutes; }
-        const active = seg.id === state.selectedSegmentId;
-        html += `<button type="button" onclick="insertSegment(${idx})" class="w-7 self-center h-7 rounded-lg border border-dashed border-slate-300 text-slate-400">＋</button>`;
-        html += `<div onclick="selectSegment(${seg.id})" class="w-36 shrink-0 rounded-xl p-2.5 cursor-pointer ${active ? 'bg-accent-cream border-2 border-navy' : 'bg-white border border-slate-200'}">
-          <div class="text-[10px] font-extrabold text-navy">区間${idx + 1}</div>
-          <div class="text-xs font-extrabold mt-1">Lv${prevLv} → Lv${seg.endLv}</div>
-          <div class="text-[10px] text-slate-600 mt-1">${seg.method === 'candy' ? `${sim.totalCandies}個 / ${formatShards(sim.shards)}` : seg.method === 'sleep' ? `${sim.sleepDays}日` : formatDuration(sim.napMinutes)}</div>
-          ${seg.method === 'nap' && seg.napStartTime ? `<div class="text-[9px] text-emerald-700 font-bold mt-0.5">引取 ${formatShortDateTime(new Date(new Date(seg.napStartTime).getTime() + sim.napMinutes * 60000))}</div>` : ''}
-        </div>`;
-        prevLv = seg.endLv;
-      });
-      document.getElementById('segments-container').innerHTML = html;
-      document.getElementById('sum-candy').textContent = totalCandy.toLocaleString();
-      document.getElementById('sum-shards').textContent = formatShards(totalShards);
-      document.getElementById('sum-sleep').textContent = totalSleep.toLocaleString();
-      document.getElementById('sum-nap').textContent = formatDuration(totalNap);
-      renderSegmentEditor();
-    }
-
-    function renderSegmentEditor() {
-      const idx = Math.max(0, state.segments.findIndex(s => s.id === state.selectedSegmentId));
-      const seg = state.segments[idx];
-      const prevLv = idx === 0 ? state.startLv : state.segments[idx - 1].endLv;
-      const ticketOn = seg.relaxTicketOn !== false;
-      const sim = simulateSegment(prevLv, seg.endLv, state.tableMult, state.natureMult, seg.boostEnabled, seg.boostType, seg.boostCount, ticketOn, state.sleepBaseExp, state.sleepBonusCount);
-
-      document.getElementById('editor-seg-badge').textContent = `区間${idx + 1}`;
-      document.getElementById('delete-seg-btn').classList.toggle('hidden', state.segments.length <= 1);
-      document.getElementById('editor-seg-summary').textContent = `${seg.method === 'candy' ? 'アメ' : seg.method === 'sleep' ? '睡眠' : 'おひるね'} Lv.${prevLv} → Lv.${seg.endLv}`;
-      document.getElementById('editor-seg-exp').textContent = `${sim.exp.toLocaleString()} EXP`;
-
-      const isLv = seg.mode === 'level';
-      document.getElementById('mode-level-btn').className = isLv ? 'flex-1 py-1.5 rounded-full text-xs font-bold bg-navy text-white' : 'flex-1 py-1.5 rounded-full text-xs font-bold text-slate-600';
-      document.getElementById('mode-count-btn').className = !isLv ? 'flex-1 py-1.5 rounded-full text-xs font-bold bg-navy text-white' : 'flex-1 py-1.5 rounded-full text-xs font-bold text-slate-600';
-      document.getElementById('editor-target-level-box').classList.toggle('hidden', !isLv);
-      document.getElementById('editor-target-count-box').classList.toggle('hidden', isLv);
-      document.getElementById('seg-end-lv-input').value = seg.endLv;
-      document.getElementById('seg-candy-limit-input').value = seg.candyLimit;
-      document.getElementById('seg-quick-lv-btns').innerHTML = [25,30,50,60,70].filter(l => l > prevLv && l <= state.goalLv)
-        .map(l => `<button type="button" onclick="setSegEndLv(${l})" class="px-2 py-1 text-[11px] font-bold rounded-lg border bg-white">${l}</button>`).join('');
-
-      document.querySelectorAll('.method-card').forEach(c => {
-        c.className = c.dataset.method === seg.method ? 'method-card p-2.5 rounded-xl border-2 border-navy bg-accent-cream text-center' : 'method-card p-2.5 rounded-xl border-2 border-slate-200 bg-white text-center';
-      });
-      document.getElementById('card-candy-val').textContent = `${sim.totalCandies.toLocaleString()}個`;
-      document.getElementById('card-candy-sub').textContent = `かけら ${formatShards(sim.shards)}`;
-      document.getElementById('card-sleep-val').textContent = `${sim.sleepDays}日`;
-      document.getElementById('card-sleep-sub').textContent = `EXP${getDailySleepExp(state.sleepBaseExp, state.sleepBonusCount)}/日`;
-      document.getElementById('card-nap-val').textContent = formatDuration(sim.napMinutes);
-      document.getElementById('card-nap-sub').textContent = ticketOn ? 'チケット ON' : 'チケット OFF';
-
-      document.getElementById('boost-settings-box').classList.toggle('hidden', seg.method !== 'candy');
-      document.getElementById('boost-toggle').checked = seg.boostEnabled;
-      document.getElementById('boost-status-text').textContent = seg.boostEnabled ? 'ON' : 'OFF';
-      document.getElementById('boost-detail-controls').className = seg.boostEnabled ? 'space-y-3' : 'space-y-3 opacity-50 pointer-events-none';
-      document.getElementById('boost-mini-btn').className = seg.boostType === 'mini' ? 'px-3.5 py-1 rounded-full text-xs font-bold bg-navy text-white' : 'px-3.5 py-1 rounded-full text-xs font-bold bg-white border';
-      document.getElementById('boost-full-btn').className = seg.boostType === 'full' ? 'px-3.5 py-1 rounded-full text-xs font-bold bg-navy text-white' : 'px-3.5 py-1 rounded-full text-xs font-bold bg-white border';
-      const maxSim = simulateSegment(prevLv, seg.endLv, state.tableMult, state.natureMult, true, seg.boostType, 99999, ticketOn, state.sleepBaseExp, state.sleepBonusCount);
-      const sliderMax = Math.max(500, maxSim.boostCandiesUsed);
-      document.getElementById('boost-slider').max = sliderMax;
-      document.getElementById('boost-slider').value = Math.min(sliderMax, seg.boostCount);
-      document.getElementById('boost-count-input').value = seg.boostCount;
-      document.getElementById('boost-breakdown-text').textContent = `アメブ ${sim.boostCandiesUsed}個 + 通常 ${sim.normalCandiesUsed}個`;
-      document.getElementById('boost-shards-text').textContent = `かけら ${sim.shards.toLocaleString()}`;
-
-      document.getElementById('ohirune-settings-box').classList.toggle('hidden', seg.method !== 'nap');
-      document.getElementById('nap-ticket-toggle').checked = ticketOn;
-      document.getElementById('nap-ticket-status-text').textContent = ticketOn ? 'ON (600/日)' : 'OFF (150/日)';
-      if (!seg.napStartTime) seg.napStartTime = toDatetimeLocalValue(new Date());
-      document.getElementById('nap-start-datetime').value = seg.napStartTime;
-      const startDate = new Date(seg.napStartTime);
-      if (!isNaN(startDate.getTime())) {
-        const pickup = new Date(startDate.getTime() + sim.napMinutes * 60000);
-        document.getElementById('nap-pickup-datetime').textContent = formatPickupDateTime(pickup);
-        document.getElementById('nap-pickup-duration-badge').textContent = `${formatDuration(sim.napMinutes)}後`;
-        const remMin = Math.ceil((pickup.getTime() - Date.now()) / 60000);
-        document.getElementById('nap-pickup-remaining').textContent = remMin > 0 ? `あと約${formatDuration(remMin)}` : '引き取り可能！';
-      }
-    }
-
-    function renderCostTab() {
-      document.getElementById('cost-range-label').textContent = `Lv${state.startLv} → Lv${state.goalLv}`;
-      document.getElementById('cost-mini-daily-input').value = state.costMiniDaily;
-      document.getElementById('cost-mini-days-input').value = state.costMiniDays;
-      const miniCap = Math.max(0, state.costMiniDaily) * Math.max(0, state.costMiniDays);
-      document.getElementById('cost-mini-daily-cap-label').textContent = `上限: ${miniCap.toLocaleString()}個（${state.costMiniDaily}×${state.costMiniDays}日）`;
-
-      const n = simulateSegment(state.startLv, state.goalLv, state.tableMult, state.natureMult, false, 'mini', 0, state.relaxTicketOn, state.sleepBaseExp, state.sleepBonusCount);
-      const miniCapSim = simulateSegment(state.startLv, state.goalLv, state.tableMult, state.natureMult, true, 'mini', miniCap, state.relaxTicketOn, state.sleepBaseExp, state.sleepBonusCount);
-      const fullSim = simulateSegment(state.startLv, state.goalLv, state.tableMult, state.natureMult, true, 'full', 99999, state.relaxTicketOn, state.sleepBaseExp, state.sleepBonusCount);
-
-      const dailySleepExp = getDailySleepExp(state.sleepBaseExp, state.sleepBonusCount);
-      const pickupDate = new Date(Date.now() + n.napMinutes * 60000);
-
-      const rows = [
-        {
-          name: '通常アメのみ',
-          qty: `${n.totalCandies.toLocaleString()}個`,
-          shards: formatShards(n.shards),
-          note: 'かけら節約'
-        },
-        {
-          name: `ミニ飴ブ（${state.costMiniDaily}×${state.costMiniDays}日）`,
-          qty: `${miniCapSim.totalCandies.toLocaleString()}個`,
-          shards: formatShards(miniCapSim.shards),
-          note: `ブースト${miniCapSim.boostCandiesUsed.toLocaleString()}個 / 4倍`
-        },
-        {
-          name: 'ガチ飴ブ全振り',
-          qty: `${fullSim.totalCandies.toLocaleString()}個`,
-          shards: formatShards(fullSim.shards),
-          note: '5倍'
-        },
-        {
-          name: '睡眠のみ',
-          qty: `${n.sleepDays.toLocaleString()}日`,
-          shards: '0',
-          note: `${dailySleepExp}EXP/日（眠ボ${state.sleepBonusCount}）`
-        },
-        {
-          name: `おひるね（${state.relaxTicketOn ? 'チケットON' : 'チケットOFF'}）`,
-          qty: formatDuration(n.napMinutes),
-          shards: '0',
-          note: `引取目安 ${formatShortDateTime(pickupDate)}`
-        }
-      ];
-
-      document.getElementById('cost-comparison-tbody').innerHTML = rows.map(r =>
-        `<tr><td class="py-2.5 font-bold">${r.name}</td><td class="py-2.5 text-right font-extrabold">${r.qty}</td><td class="py-2.5 text-right">${r.shards}</td><td class="py-2.5 text-right text-[11px] text-slate-600">${r.note}</td></tr>`
-      ).join('');
-      document.getElementById('handy-s-val').textContent = Math.ceil(n.totalCandies / 3).toLocaleString();
-      document.getElementById('handy-m-val').textContent = Math.ceil(n.totalCandies / 20).toLocaleString();
-      document.getElementById('handy-l-val').textContent = Math.ceil(n.totalCandies / 100).toLocaleString();
-    }
-
-    function renderOptimizeTab() {
-      const budget = Math.max(0, parseInt(document.getElementById('opt-candy-input').value) || 0);
-      const bType = document.getElementById('opt-boost-type').value;
-      const sim = simulateSegment(state.startLv, state.goalLv, state.tableMult, state.natureMult, true, bType, budget, state.relaxTicketOn, state.sleepBaseExp, state.sleepBonusCount);
-      const n = simulateSegment(state.startLv, state.goalLv, state.tableMult, state.natureMult, false, 'mini', 0, state.relaxTicketOn, state.sleepBaseExp, state.sleepBonusCount);
-      document.getElementById('opt-result-box').innerHTML = `
-        <div class="text-xs font-bold">節約: −${Math.max(0, n.totalCandies - sim.totalCandies).toLocaleString()}個 / かけら: ${sim.shards.toLocaleString()}</div>
-      `;
-    }
-
-    function applyOptimizationToPlan() {
-      const seg = state.segments[0];
-      seg.method = 'candy'; seg.boostEnabled = true;
-      seg.boostType = document.getElementById('opt-boost-type').value;
-      seg.boostCount = Math.max(0, parseInt(document.getElementById('opt-candy-input').value) || 0);
-      state.selectedSegmentId = seg.id; state.activeTab = 'plan';
-      updateAll(); showToast('区間1に反映しました');
-    }
-
-    function onSleepParamsChange() {
-      state.sleepBaseExp = Math.max(0, parseInt(document.getElementById('sleep-base-exp-input').value) || 0);
-      state.sleepBonusCount = Math.max(0, Math.min(5, parseInt(document.getElementById('sleep-bonus-count-input').value) || 0));
-      updateAll();
-    }
-    function onGlobalTicketChange(checked) {
-      state.relaxTicketOn = checked;
-      state.segments.forEach(s => { s.relaxTicketOn = checked; });
-      updateAll();
-    }
-    function onCostMiniParamsChange() {
-      state.costMiniDaily = Math.max(0, parseInt(document.getElementById('cost-mini-daily-input').value) || 0);
-      state.costMiniDays = Math.max(0, parseInt(document.getElementById('cost-mini-days-input').value) || 0);
-      renderCostTab();
-    }
-
-    function setStartLevel(lv) { state.startLv = Math.max(1, Math.min(69, lv)); if (state.startLv >= state.goalLv) state.goalLv = Math.min(70, state.startLv + 1); updateAll(); }
-    function setGoalLevel(lv) { state.goalLv = Math.max(2, Math.min(70, lv)); if (state.goalLv <= state.startLv) state.startLv = Math.max(1, state.goalLv - 1); updateAll(); }
-    function adjustLevel(t, d) { t === 'start' ? setStartLevel(state.startLv + d) : setGoalLevel(state.goalLv + d); }
-    function onLevelInputChange(t, v) { const n = parseInt(v); if (!isNaN(n)) t === 'start' ? setStartLevel(n) : setGoalLevel(n); }
-    function selectSegment(id) { state.selectedSegmentId = id; renderPlanTab(); }
-    function insertSegment(i) {
-      const prevLv = i === 0 ? state.startLv : state.segments[i - 1].endLv;
-      const nextSeg = state.segments[i];
-      if (nextSeg.endLv - prevLv < 2) return showToast('これ以上分割できません');
-      const newSeg = { id: nextSegmentId++, endLv: Math.floor((prevLv + nextSeg.endLv) / 2), mode: 'level', candyLimit: 50, method: 'candy', boostEnabled: false, boostType: 'mini', boostCount: 0, relaxTicketOn: state.relaxTicketOn, napStartTime: toDatetimeLocalValue(new Date()) };
-      state.segments.splice(i, 0, newSeg); state.selectedSegmentId = newSeg.id; updateAll();
-    }
-    function deleteSelectedSegment() {
-      if (state.segments.length <= 1) return;
-      const i = state.segments.findIndex(s => s.id === state.selectedSegmentId);
-      state.segments.splice(i, 1); state.selectedSegmentId = state.segments[Math.max(0, i - 1)].id; updateAll();
-    }
-    function getSelectedSeg() { return state.segments.find(s => s.id === state.selectedSegmentId) || state.segments[0]; }
-    function setEditorMode(m) { getSelectedSeg().mode = m; renderSegmentEditor(); }
-    function setSegEndLv(lv) {
-      const i = state.segments.findIndex(s => s.id === state.selectedSegmentId);
-      const prevLv = i === 0 ? state.startLv : state.segments[i - 1].endLv;
-      if (i === state.segments.length - 1) return setGoalLevel(lv);
-      state.segments[i].endLv = Math.max(prevLv + 1, Math.min(state.goalLv - 1, lv)); updateAll();
-    }
-    function adjustSegEndLevel(d) { setSegEndLv(getSelectedSeg().endLv + d); }
-    function onSegEndLvChange(v) { const n = parseInt(v); if (!isNaN(n)) setSegEndLv(n); }
-    function adjustSegCandyLimit(d) { getSelectedSeg().candyLimit = Math.max(1, getSelectedSeg().candyLimit + d); renderSegmentEditor(); }
-    function onSegCandyLimitChange(v) { const n = parseInt(v); if (!isNaN(n)) { getSelectedSeg().candyLimit = Math.max(1, n); renderSegmentEditor(); } }
-    function setSegMethod(m) { getSelectedSeg().method = m; updateAll(); }
-    function onNapTicketToggle(c) { getSelectedSeg().relaxTicketOn = c; state.relaxTicketOn = c; updateAll(); }
-    function onNapStartTimeChange(v) { getSelectedSeg().napStartTime = v; renderPlanTab(); }
-    function setNapStartTimeNow() { getSelectedSeg().napStartTime = toDatetimeLocalValue(new Date()); renderPlanTab(); showToast('現在時刻をセットしました'); }
-    function onBoostToggle(c) { getSelectedSeg().boostEnabled = c; updateAll(); }
-    function setBoostType(t) { getSelectedSeg().boostType = t; updateAll(); }
-    function adjustBoostCount(d) { const s = getSelectedSeg(); s.boostCount = Math.max(0, s.boostCount + d); updateAll(); }
-    function onBoostCountChange(v) { const n = parseInt(v); if (!isNaN(n)) { getSelectedSeg().boostCount = Math.max(0, n); updateAll(); } }
-    function onBoostSliderChange(v) { getSelectedSeg().boostCount = parseInt(v) || 0; renderPlanTab(); }
-    function setBoostQuick(v) {
-      const s = getSelectedSeg(), i = state.segments.findIndex(x => x.id === state.selectedSegmentId);
-      const prevLv = i === 0 ? state.startLv : state.segments[i - 1].endLv;
-      s.boostCount = simulateSegment(prevLv, s.endLv, state.tableMult, state.natureMult, true, s.boostType, 99999, s.relaxTicketOn, state.sleepBaseExp, state.sleepBonusCount).boostCandiesUsed;
-      updateAll();
-    }
-    function resetToDefault() { state = JSON.parse(JSON.stringify(DEFAULT_STATE)); updateAll(); showToast('リセットしました'); }
-
-    function getSavedPlans() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } }
-    function updateSavedCountBadge() { document.getElementById('saved-count-badge').textContent = getSavedPlans().length; }
-    function saveCurrentPlan() {
-      const plans = getSavedPlans();
-      plans.unshift({ id: Date.now(), title: `Lv${state.startLv}→${state.goalLv}`, subtitle: `${getRangeExp(state.startLv, state.goalLv, state.tableMult).toLocaleString()} EXP`, data: JSON.parse(JSON.stringify(state)) });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(plans)); updateSavedCountBadge(); showToast('保存しました');
-    }
-    function openSavedModal() {
-      const plans = getSavedPlans();
-      document.getElementById('saved-plans-list').innerHTML = plans.length ? plans.map(p => `<div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl"><div><div class="font-bold text-sm">${p.title}</div><div class="text-xs text-slate-500">${p.subtitle}</div></div><div class="flex gap-1.5"><button type="button" onclick="restorePlan(${p.id})" class="px-3 py-1 bg-navy text-white text-xs rounded-lg">復元</button><button type="button" onclick="deleteSavedPlan(${p.id})" class="px-2 py-1 text-rose-500 text-xs">削除</button></div></div>`).join('') : '<div class="text-center text-xs text-slate-400 py-6">保存されたプランはありません</div>';
-      document.getElementById('saved-modal').classList.remove('hidden');
-    }
-    function closeSavedModal() { document.getElementById('saved-modal').classList.add('hidden'); }
-    function restorePlan(id) { const f = getSavedPlans().find(p => p.id === id); if (f) { state = JSON.parse(JSON.stringify(f.data)); updateAll(); closeSavedModal(); showToast('復元しました'); } }
-    function deleteSavedPlan(id) { localStorage.setItem(STORAGE_KEY, JSON.stringify(getSavedPlans().filter(p => p.id !== id))); updateSavedCountBadge(); openSavedModal(); }
-    function showToast(msg) { const t = document.getElementById('toast'); document.getElementById('toast-msg').textContent = msg; t.classList.remove('opacity-0'); setTimeout(() => t.classList.add('opacity-0'), 1800); }
-
-    window.addEventListener('DOMContentLoaded', init);
+    const track=document.getElementById('lv-track');
+    const xToLv=x=>{const r=track.getBoundingClientRect();return Math.round(1+Math.max(0,Math.min(1,(x-r.left)/r.width))*69);};
+    track.onpointerdown=e=>{const lv=xToLv(e.clientX);dragHandle=e.target.closest('[data-handle]')?.dataset.handle||(Math.abs(lv-state.startLv)<=Math.abs(lv-state.goalLv)?'start':'goal');track.setPointerCapture(e.pointerId);setLv(dragHandle,lv);};
+    track.onpointermove=e=>{if(dragHandle)setLv(dragHandle,xToLv(e.clientX));};
+    track.onpointerup=track.onpointercancel=e=>{dragHandle=null;if(track.hasPointerCapture(e.pointerId))track.releasePointerCapture(e.pointerId);};
+    render();
   </script>
 </body>
 </html>
