@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>EXP計算（自分用）</title>
+  <title>EXP計算</title>
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="apple-touch-icon" href="./favicon.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -24,7 +25,7 @@
     <div class="max-w-[640px] mx-auto px-4 h-14 flex items-center justify-between">
       <div class="flex items-center gap-2">
         <img src="./favicon.png" alt="" onerror="this.style.display='none'" class="w-7 h-7 rounded-full object-cover bg-accent">
-        <span class="font-bold">EXP計算 <span class="text-accent text-xs">自分用</span></span>
+        <span class="font-bold">EXP計算</span>
       </div>
       <button type="button" onclick="resetState()" class="text-xs bg-white/15 px-3 py-1.5 rounded-full">リセット</button>
     </div>
@@ -36,9 +37,9 @@
         <div class="sm:col-span-7">
           <div class="text-slate-500 font-bold mb-1.5">経験値テーブル</div>
           <div class="grid grid-cols-4 gap-1.5" id="table-btns">
-            <button type="button" data-table="1.0" class="py-2 rounded-xl border-2 font-bold">通常<br><span class="text-[10px] text-slate-500">×1.0</span></button>
-            <button type="button" data-table="1.5" class="py-2 rounded-xl border-2 font-bold">600族<br><span class="text-[10px] text-slate-500">×1.5</span></button>
-            <button type="button" data-table="1.8" class="py-2 rounded-xl border-2 font-bold">伝説<br><span class="text-[10px] text-slate-500">×1.8</span></button>
+            <button type="button" data-table="1.0" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center"><i class="fa-solid fa-bolt text-amber-500 text-sm mb-0.5"></i>通常<span class="text-[10px] text-slate-500">×1.0</span></button>
+            <button type="button" data-table="1.5" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center"><i class="fa-solid fa-dragon text-indigo-500 text-sm mb-0.5"></i>600族<span class="text-[10px] text-slate-500">×1.5</span></button>
+            <button type="button" data-table="1.8" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center"><i class="fa-solid fa-crown text-rose-500 text-sm mb-0.5"></i>伝説<span class="text-[10px] text-slate-500">×1.8</span></button>
             <button type="button" data-table="2.2" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center">
               <svg class="w-4 h-4" viewBox="0 0 36 36" fill="none" aria-hidden="true">
                 <path d="M22 25.5C27.5 26 32.5 21.5 31 15C29.8 9.8 24.5 7 20.5 9.5" stroke="#F472B6" stroke-width="2.4" stroke-linecap="round"/>
@@ -66,7 +67,7 @@
         <span id="nap-rate-text" class="text-emerald-700"></span>
       </div>
 
-      <div class="grid grid-cols-11 gap-2 items-center">
+      <div class="grid grid-cols-11 gap-2 items-start">
         <div class="col-span-5 space-y-1.5">
           <div class="text-center text-slate-500 font-bold">開始Lv</div>
           <div class="flex gap-1">
@@ -75,8 +76,12 @@
             <button type="button" onclick="setLv('start',state.startLv+1)" class="w-8 h-9 border rounded-lg font-bold">＋</button>
           </div>
           <div id="start-presets" class="flex flex-wrap justify-center gap-1"></div>
+          <label class="flex items-center justify-between gap-1.5 bg-slate-50 border rounded-lg px-2 py-1">
+            <span class="text-[10px] text-slate-500 font-bold whitespace-nowrap">次Lvまで</span>
+            <input id="next-exp-input" type="number" min="0" class="w-16 h-6 px-1.5 text-right bg-white border rounded font-bold" onchange="setNextExpOverride(this.value)">
+          </label>
         </div>
-        <div class="col-span-1 text-center text-slate-400 font-bold">→</div>
+        <div class="col-span-1 text-center text-slate-400 font-bold pt-8">→</div>
         <div class="col-span-5 space-y-1.5">
           <div class="text-center text-slate-500 font-bold">目標Lv</div>
           <div class="flex gap-1">
@@ -101,17 +106,26 @@
       </div>
     </section>
 
-    <div class="bg-slate-200 p-1 rounded-full grid grid-cols-3 gap-1" id="tab-btns">
+    <div class="bg-slate-200 p-1 rounded-full grid grid-cols-2 gap-1" id="tab-btns">
       <button type="button" data-tab="cost" class="py-2 rounded-full font-bold">必要コスト</button>
-      <button type="button" data-tab="optimize" class="py-2 rounded-full font-bold">アメ最適化</button>
       <button type="button" data-tab="plan" class="py-2 rounded-full font-bold">育成プラン</button>
     </div>
 
     <section id="pane-plan" class="bg-white rounded-2xl p-4 shadow-sm space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-slate-500">区間一覧</span>
+        <button type="button" onclick="addSegment()" class="px-2.5 py-1 bg-navy text-white rounded-lg font-bold">＋ 区間追加</button>
+      </div>
       <div id="seg-cards" class="flex gap-2 overflow-x-auto pb-1"></div>
       <div id="plan-sum" class="bg-slate-50 rounded-xl px-3 py-2 font-bold flex flex-wrap gap-3 justify-between"></div>
       <div class="border-t pt-3 space-y-2.5">
-        <div class="flex justify-between font-bold"><span id="edit-title">区間1</span><span id="edit-exp"></span></div>
+        <div class="flex justify-between items-center font-bold">
+          <span id="edit-title">区間1</span>
+          <div class="flex items-center gap-2">
+            <span id="edit-exp"></span>
+            <button type="button" id="del-seg-btn" onclick="deleteSegment()" class="px-2 py-0.5 text-rose-600 border border-rose-200 rounded">削除</button>
+          </div>
+        </div>
         <div class="flex items-center gap-2">
           <span>到達Lv</span>
           <input id="seg-end-lv" type="number" class="w-16 h-8 text-center border rounded-lg font-bold" onchange="setSegEndLv(+this.value)">
@@ -144,16 +158,6 @@
       </div>
       <table class="w-full text-left"><thead><tr class="border-b text-slate-500"><th class="py-1.5">方法</th><th class="text-right">量・日数</th><th class="text-right">かけら</th><th class="text-right">備考</th></tr></thead><tbody id="cost-rows" class="divide-y"></tbody></table>
     </section>
-
-    <section id="pane-optimize" class="hidden bg-white rounded-2xl p-4 shadow-sm space-y-3">
-      <div class="grid grid-cols-2 gap-2">
-        <input id="opt-budget" type="number" value="350" class="h-9 px-2.5 border rounded-lg font-bold" onchange="renderOptimize()">
-        <select id="opt-type" class="h-9 px-2.5 border rounded-lg font-bold bg-white" onchange="renderOptimize()">
-          <option value="mini">ミニ (4倍)</option><option value="full">ガチ (5倍)</option>
-        </select>
-      </div>
-      <div id="opt-out" class="bg-cream border border-amber-300 rounded-xl p-3 font-bold"></div>
-    </section>
   </main>
 
   <div class="fixed bottom-0 inset-x-0 bg-bgBase/95 p-3 flex gap-2 max-w-[640px] mx-auto">
@@ -166,7 +170,6 @@
   </div>
 
   <script>
-    // ポケモンスリープ 600タイプ（通常）Lv→次Lv 必要EXP（index = 現在のLv, Lv70は0）
     const EXP = [
       0,
       54,71,108,128,164,202,244,274,315,345,
@@ -184,34 +187,73 @@
     const fmtDt = d => `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     const fmtDur = m => m<=0?'0分':[Math.floor(m/1440)?`${Math.floor(m/1440)}日`:'',Math.floor(m%1440/60)?`${Math.floor(m%1440/60)}時間`:'',m%60?`${m%60}分`:''].filter(Boolean).join('');
     const fmtShard = n => n>=1e4?`${(n/1e4).toFixed(1)}万`:n.toLocaleString();
-    const defState = () => ({ table:1.0, nature:1.0, startLv:15, goalLv:70, sleepBase:200, sleepBonus:0, ticket:true, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',napStart:nowLocal()}] });
+    const defState = () => ({ table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null, sleepBase:200, sleepBonus:0, ticket:true, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',napStart:nowLocal()}] });
 
     let state = defState(), dragHandle = null;
-    const rangeExp = (a,b) => { let s=0; for(let i=a;i<b;i++) s+=Math.round(EXP[i]*state.table); return s; };
+    const baseNextExp = lv => lv >= 70 ? 0 : Math.round(EXP[lv] * state.table);
+    const curNextExp = () => state.nextExpOverride !== null && state.nextExpOverride !== '' ? Math.max(0, +state.nextExpOverride) : baseNextExp(state.startLv);
+    const rangeExp = (a,b) => {
+      if (a >= b) return 0;
+      let s = curNextExp();
+      for (let i = a + 1; i < b; i++) s += baseNextExp(i);
+      return s;
+    };
     const dailySleep = () => Math.max(1, (state.sleepBase + state.sleepBonus*28) * (state.nature===0.82?1.18:state.nature===1.22?0.82:1));
     const napMin = exp => exp<=0?0:Math.ceil((exp*1440*100)/((state.ticket?600:150)*(state.nature===0.82?118:100)));
 
     function sim(a,b,boostType,boostCap){
       const exp=rangeExp(a,b), mult=boostType==='mini'?4:5, nat=state.nature===0.82?1.18:state.nature===1.22?0.82:1;
       let lv=a,rem=0,left=boostCap,bUsed=0,nUsed=0,shards=0,g=0;
-      while(lv<b && g++<3e4){ const isB=left>0; shards+=SHARD[lv]*(isB?mult:1); isB?(bUsed++,left--):nUsed++; rem+=Math.round((lv<25?35:lv<30?30:25)*nat*(isB?2:1)); while(lv<b && rem>=Math.round(EXP[lv]*state.table)){rem-=Math.round(EXP[lv]*state.table);lv++;} }
+      while(lv<b && g++<3e4){
+        const isB=left>0;
+        shards+=SHARD[lv]*(isB?mult:1);
+        isB?(bUsed++,left--):nUsed++;
+        rem+=Math.round((lv<25?35:lv<30?30:25)*nat*(isB?2:1));
+        const need = lv===a ? curNextExp() : baseNextExp(lv);
+        while(lv<b && need>0 && rem>=need){rem-=need;lv++;}
+      }
       return {exp,candy:bUsed+nUsed,bUsed,shards,sleep:Math.ceil(exp/dailySleep()),nap:napMin(exp)};
     }
 
-    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.startLv=Math.max(1,v-1);} render(); }
+    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.startLv=Math.max(1,v-1);} render(); }
+    function setNextExpOverride(v){ state.nextExpOverride = v === '' ? null : Math.max(0, +v || 0); render(); }
     function syncParams(){ state.sleepBase=+document.getElementById('sleep-base').value||0; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
     function toggleTicket(c){ state.ticket=c; render(); }
     function resetState(){ state=defState(); render(); }
     function curSeg(){ return state.segs.find(s=>s.id===state.selId)||state.segs[0]; }
     function setSegEndLv(v){ const s=curSeg(), i=state.segs.indexOf(s), prev=i?state.segs[i-1].endLv:state.startLv; if(i===state.segs.length-1)return setLv('goal',v); s.endLv=Math.max(prev+1,Math.min(state.goalLv-1,v)); render(); }
     function setNapStart(v){ curSeg().napStart=v; render(); }
+    function addSegment(){
+      const last = state.segs[state.segs.length-1];
+      const prev = state.segs.length>1 ? state.segs[state.segs.length-2].endLv : state.startLv;
+      const mid = Math.floor((prev + last.endLv)/2);
+      const id = Date.now() + Math.floor(Math.random()*1000);
+      if (mid > prev && mid < last.endLv) {
+        state.segs.splice(state.segs.length-1, 0, {id, endLv:mid, method:'candy', boostType:'mini', napStart:nowLocal()});
+      } else {
+        state.goalLv = Math.min(70, last.endLv + 5);
+        last.endLv = Math.min(69, last.endLv);
+        state.segs.push({id, endLv:state.goalLv, method:'candy', boostType:'mini', napStart:nowLocal()});
+      }
+      state.selId = id;
+      render();
+    }
+    function deleteSegment(){
+      if (state.segs.length <= 1) return;
+      const i = state.segs.indexOf(curSeg());
+      state.segs.splice(i, 1);
+      state.segs[state.segs.length-1].endLv = state.goalLv;
+      state.selId = state.segs[Math.max(0, i-1)].id;
+      render();
+    }
 
     function render(){
+      if (!state.segs.length) state.segs = defState().segs;
       state.segs[state.segs.length-1].endLv=state.goalLv;
       document.querySelectorAll('#table-btns button').forEach(b=>b.className=`py-2 rounded-xl border-2 font-bold ${+b.dataset.table===state.table?'border-navy bg-cream':'border-slate-200'} flex flex-col items-center`);
       document.querySelectorAll('#nature-btns button').forEach(b=>b.className=`w-full py-1.5 rounded-xl border-2 font-bold ${+b.dataset.nature===state.nature?'border-navy bg-slate-100':'border-slate-200'}`);
       document.querySelectorAll('#tab-btns button').forEach(b=>b.className=`py-2 rounded-full font-bold ${b.dataset.tab===state.tab?'bg-navy text-white':'text-slate-600'}`);
-      ['plan','cost','optimize'].forEach(t=>document.getElementById('pane-'+t).classList.toggle('hidden',t!==state.tab));
+      ['plan','cost'].forEach(t=>document.getElementById('pane-'+t).classList.toggle('hidden',t!==state.tab));
 
       document.getElementById('sleep-base').value=state.sleepBase; document.getElementById('sleep-bonus').value=state.sleepBonus;
       document.getElementById('ticket-toggle').checked=state.ticket; document.getElementById('ticket-label').textContent=state.ticket?'ON':'OFF';
@@ -219,6 +261,7 @@
       document.getElementById('nap-rate-text').textContent=`おひるね: ${state.ticket?600:150} EXP/日`;
 
       document.getElementById('start-lv').value=state.startLv; document.getElementById('goal-lv').value=state.goalLv;
+      document.getElementById('next-exp-input').value=curNextExp();
       const exp=rangeExp(state.startLv,state.goalLv); document.getElementById('req-exp').textContent=exp.toLocaleString();
       const sP=(state.startLv-1)/69*100, gP=(state.goalLv-1)/69*100;
       document.getElementById('lv-bar').style.cssText=`left:${sP}%;width:${Math.max(0,gP-sP)}%`;
@@ -237,6 +280,7 @@
 
       const s=curSeg(), si=state.segs.indexOf(s), sp=si?state.segs[si-1].endLv:state.startLv, sr=sim(sp,s.endLv,s.boostType,0);
       document.getElementById('edit-title').textContent=`区間${si+1} (Lv${sp}→${s.endLv})`; document.getElementById('edit-exp').textContent=`${sr.exp.toLocaleString()} EXP`;
+      document.getElementById('del-seg-btn').classList.toggle('hidden',state.segs.length<=1);
       document.getElementById('seg-end-lv').value=s.endLv;
       document.querySelectorAll('#method-btns button').forEach(b=>b.className=`py-1.5 rounded-lg border-2 font-bold ${b.dataset.m===s.method?'border-navy bg-cream':'border-slate-200'}`);
       const nb=document.getElementById('nap-box'); nb.classList.toggle('hidden',s.method!=='nap');
@@ -258,14 +302,7 @@
         ['睡眠',`${nR.sleep}日`,'0',`${Math.round(dailySleep())}/日`],
         ['おひるね',fmtDur(nR.nap),'0',state.ticket?'券ON':'券OFF']
       ].map(r=>`<tr><td class="py-2 font-bold">${r[0]}</td><td class="text-right font-extrabold">${r[1]}</td><td class="text-right">${r[2]}</td><td class="text-right text-slate-500">${r[3]}</td></tr>`).join('');
-      renderOptimize();
       document.getElementById('saved-cnt').textContent=plans().length;
-    }
-
-    function renderOptimize(){
-      const b=+document.getElementById('opt-budget').value||0, t=document.getElementById('opt-type').value;
-      const n=sim(state.startLv,state.goalLv,t,0), o=sim(state.startLv,state.goalLv,t,b);
-      document.getElementById('opt-out').textContent=`節約 −${Math.max(0,n.candy-o.candy).toLocaleString()}個 / かけら ${fmtShard(o.shards)}`;
     }
 
     const plans = () => JSON.parse(localStorage.getItem(KEY)||'[]');
@@ -278,7 +315,7 @@
 
     document.getElementById('start-presets').innerHTML=[10,15,20,25,30,40,50,60].map(v=>`<button type="button" onclick="setLv('start',${v})" class="px-1.5 py-0.5 border rounded text-[10px] font-bold">${v}</button>`).join('');
     document.getElementById('goal-presets').innerHTML=[30,50,60,70].map(v=>`<button type="button" onclick="setLv('goal',${v})" class="px-2 py-0.5 border rounded text-[10px] font-bold">${v}</button>`).join('');
-    document.querySelectorAll('#table-btns button').forEach(b=>b.onclick=()=>{state.table=+b.dataset.table;render();});
+    document.querySelectorAll('#table-btns button').forEach(b=>b.onclick=()=>{state.table=+b.dataset.table;state.nextExpOverride=null;render();});
     document.querySelectorAll('#nature-btns button').forEach(b=>b.onclick=()=>{state.nature=+b.dataset.nature;render();});
     document.querySelectorAll('#tab-btns button').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render();});
     document.querySelectorAll('#method-btns button').forEach(b=>b.onclick=()=>{curSeg().method=b.dataset.m;render();});
