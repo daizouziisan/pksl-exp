@@ -161,10 +161,26 @@
   </main>
 
   <div class="fixed bottom-0 inset-x-0 bg-bgBase/95 p-3 flex gap-2 max-w-[640px] mx-auto">
-    <button type="button" onclick="savePlan()" class="flex-1 h-11 bg-accent text-navy font-extrabold rounded-full shadow">保存</button>
+    <button type="button" onclick="openSaveModal()" class="flex-1 h-11 bg-accent text-navy font-extrabold rounded-full shadow">保存</button>
     <button type="button" onclick="toggleModal(true)" class="flex-1 h-11 bg-white border font-bold rounded-full shadow">保存済み (<span id="saved-cnt">0</span>)</button>
   </div>
 
+  <!-- 保存用モーダル -->
+  <div id="save-modal" class="fixed inset-0 z-50 hidden bg-navy/50 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)closeSaveModal()">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-3 text-xs">
+      <div class="font-extrabold text-sm">プランを保存</div>
+      <label class="block space-y-1">
+        <span class="text-slate-500 font-bold">ポケモン名（任意）</span>
+        <input id="pokemon-name-input" type="text" maxlength="30" placeholder="例: カイリュー、ニンフィア" class="w-full h-10 px-3 border rounded-xl font-bold focus:outline-none focus:border-navy">
+      </label>
+      <div class="flex gap-2 justify-end">
+        <button type="button" onclick="closeSaveModal()" class="px-4 py-2 rounded-xl border font-bold">キャンセル</button>
+        <button type="button" onclick="savePlan()" class="px-5 py-2 rounded-xl bg-accent text-navy font-extrabold">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 保存済み一覧モーダル -->
   <div id="modal" class="fixed inset-0 z-50 hidden bg-navy/50 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)toggleModal(false)">
     <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-2 max-h-[75vh] overflow-y-auto text-xs" id="modal-list"></div>
   </div>
@@ -187,7 +203,8 @@
     const fmtDt = d => `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     const fmtDur = m => m<=0?'0分':[Math.floor(m/1440)?`${Math.floor(m/1440)}日`:'',Math.floor(m%1440/60)?`${Math.floor(m%1440/60)}時間`:'',m%60?`${m%60}分`:''].filter(Boolean).join('');
     const fmtShard = n => n>=1e4?`${(n/1e4).toFixed(1)}万`:n.toLocaleString();
-    const defState = () => ({ table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null, sleepBase:200, sleepBonus:0, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',napStart:nowLocal()}] });
+    const escHtml = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const defState = () => ({ pokemonName:'', table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null, sleepBase:200, sleepBonus:0, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',napStart:nowLocal()}] });
 
     let state = defState(), dragHandle = null;
     const baseNextExp = lv => lv >= 70 ? 0 : Math.round(EXP[lv] * state.table);
@@ -215,7 +232,7 @@
       return {exp,candy:bUsed+nUsed,bUsed,shards,sleep:Math.ceil(exp/dailySleep()),nap:napMin(exp)};
     }
 
-    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.startLv=Math.max(1,v-1);} render(); }
+    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.goalLv=Math.max(1,v-1);} render(); }
     function setNextExpOverride(v){ state.nextExpOverride = v === '' ? null : Math.max(0, +v || 0); render(); }
     function syncParams(){ state.sleepBase=+document.getElementById('sleep-base').value||0; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
     function resetState(){ state=defState(); render(); }
@@ -302,12 +319,50 @@
       document.getElementById('saved-cnt').textContent=plans().length;
     }
 
-    const plans = () => JSON.parse(localStorage.getItem(KEY)||'[]');
-    function savePlan(){ const p=plans(); p.unshift({id:Date.now(),title:`Lv${state.startLv}→${state.goalLv}`,d:JSON.parse(JSON.stringify(state))}); localStorage.setItem(KEY,JSON.stringify(p)); render(); }
+    const plans = () => {
+      try { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+      catch { return []; }
+    };
+    function openSaveModal(){
+      const input = document.getElementById('pokemon-name-input');
+      input.value = state.pokemonName || '';
+      document.getElementById('save-modal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+    function closeSaveModal(){
+      document.getElementById('save-modal').classList.add('hidden');
+    }
+    function savePlan(){
+      const pokemonName = document.getElementById('pokemon-name-input').value.trim();
+      state.pokemonName = pokemonName;
+      const lvLabel = `Lv${state.startLv}→${state.goalLv}`;
+      const title = pokemonName ? `${pokemonName} (${lvLabel})` : lvLabel;
+      const p = plans();
+      p.unshift({ id: Date.now(), pokemonName, title, d: JSON.parse(JSON.stringify(state)) });
+      localStorage.setItem(KEY, JSON.stringify(p));
+      closeSaveModal();
+      render();
+    }
+    function restorePlan(id){
+      const target = plans().find(x => x.id === id);
+      if (!target || !target.d) return;
+      state = { ...defState(), ...JSON.parse(JSON.stringify(target.d)) };
+      if (!state.pokemonName && target.pokemonName) state.pokemonName = target.pokemonName;
+      toggleModal(false);
+      render();
+    }
+    function deleteSavedPlan(id){
+      const next = plans().filter(z => z.id !== id);
+      localStorage.setItem(KEY, JSON.stringify(next));
+      toggleModal(true);
+      render();
+    }
     function toggleModal(open){
       const m=document.getElementById('modal'); m.classList.toggle('hidden',!open); if(!open)return;
       const p=plans();
-      document.getElementById('modal-list').innerHTML=p.length?p.map(x=>`<div class="flex justify-between items-center py-2 border-b"><span class="font-bold">${x.title}</span><div class="flex gap-1"><button onclick="state=JSON.parse(JSON.stringify(${JSON.stringify(x.d)}));toggleModal(false);render()" class="px-2.5 py-1 bg-navy text-white rounded">復元</button><button onclick="localStorage.setItem('${KEY}',JSON.stringify(plans().filter(z=>z.id!==${x.id})));toggleModal(true);render()" class="px-2 py-1 text-rose-500">削除</button></div></div>`).join(''):'<div class="text-center text-slate-400 py-4">保存なし</div>';
+      document.getElementById('modal-list').innerHTML = p.length
+        ? p.map(x => `<div class="flex justify-between items-center gap-2 py-2 border-b"><span class="font-bold truncate">${escHtml(x.title || `Lv${x.d?.startLv ?? '?'}→${x.d?.goalLv ?? '?'}`)}</span><div class="flex gap-1 shrink-0"><button type="button" onclick="restorePlan(${x.id})" class="px-2.5 py-1 bg-navy text-white rounded">復元</button><button type="button" onclick="deleteSavedPlan(${x.id})" class="px-2 py-1 text-rose-500">削除</button></div></div>`).join('')
+        : '<div class="text-center text-slate-400 py-4">保存なし</div>';
     }
 
     document.getElementById('start-presets').innerHTML=[10,15,20,25,30,40,50,60].map(v=>`<button type="button" onclick="setLv('start',${v})" class="px-1.5 py-0.5 border rounded text-[10px] font-bold">${v}</button>`).join('');
