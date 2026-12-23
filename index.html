@@ -1,1111 +1,644 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>睡眠記録</title>
-  <link rel="icon" type="image/png" href="./favicon.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./favicon.png" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>EXP計算</title>
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./favicon.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#1971d8',
+            bgBase: '#f4f7fb',
+            accent: '#2d8cff',
+            cream: '#fff6d6'
+          }
+        }
+      }
+    };
+  </script>
   <style>
     :root {
-      --bg-grad: linear-gradient(180deg, #e7eaf3 0%, #F3F5F9 220px, #F3F5F9 100%);
-      --card: #FFFFFF; --card-sub: #F8F9FC; --primary: #1E2440; --primary-dark: #15192E;
-      --accent: #FCD34D; --accent-soft: #FDF8E6; --text: #1E2440; --muted: #64748B; --border: #E2E8F0;
-      --shadow: 0 1px 3px rgba(30, 36, 64, 0.06);
-      --utouto: #F59E0B; --suyasuya: #38BDF8; --gussuri: #2C4A9E; --tokucho: #64748B;
-      --danger: #E11D48; --ok: #10B981;
+      --bg-grad: linear-gradient(180deg, #e8f3ff 0%, #f4f7fb 240px, #f4f7fb 100%);
+      --card: #fff;
+      --card-sub: #f8fbff;
+      --primary: #2d8cff;
+      --primary-dark: #1971d8;
+      --accent-soft: #fff6d6;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e1e8f2;
+      --shadow: 0 4px 14px rgba(30, 64, 120, 0.06);
+      --danger: #ef4444;
+      --ok: #22c55e;
     }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', sans-serif;
-      background: var(--bg-grad); color: var(--text);
-      padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px)); min-height: 100vh;
-      overflow-x: hidden;
-    }
-    header {
-      background: var(--primary); color: #FFFFFF; border-bottom: none; padding: 0.9rem 1rem;
-      text-align: center; position: sticky; top: 0; z-index: 20; box-shadow: 0 4px 12px rgba(30, 36, 64, 0.14);
-    }
-    header h1 {
-      margin: 0; font-size: 1.15rem; font-weight: 800; color: #FFFFFF;
-      display: inline-flex; align-items: center; gap: 0.45rem;
-    }
-    .masterball-icon { width: 24px; height: 24px; flex-shrink: 0; }
-    .container { max-width: 960px; margin: 0.9rem auto 0; padding: 0 0.75rem; touch-action: pan-y; }
-    .panel { display: none; }
-    .panel.active { display: block; animation: panelFade 0.18s ease-out; }
-    @keyframes panelFade { from { opacity: 0.45; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-    .card { background: var(--card); border-radius: 16px; padding: 1.1rem; margin-bottom: 1rem; box-shadow: var(--shadow); border: 1px solid var(--border); }
-    .card h2, .card h3 { margin: 0 0 0.8rem; color: var(--primary); font-size: 1rem; font-weight: 800; display: flex; align-items: center; gap: 0.45rem; }
-    .card h2::before { content: ""; width: 5px; height: 1.05em; background: var(--accent); border-radius: 4px; }
-    .btn {
-      background: #F1F5F9; color: var(--primary); border: 1px solid #CBD5E1; padding: 0.48rem 0.95rem;
-      border-radius: 999px; font-size: 0.82rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: 0.15s;
-    }
-    .btn:hover { background: #E2E8F0; }
-    .btn-primary { background: var(--accent); color: var(--primary); border-color: #F59E0B; box-shadow: 0 2px 6px rgba(30, 36, 64, 0.12); }
-    .btn-primary:hover { background: #FBBF24; }
-    .btn-danger { background: #FFF1F2; color: #BE123C; border-color: #FECDD3; }
-    .btn-danger:hover { background: #FFE4E6; }
-    .btn-ok { background: var(--primary); color: #FFFFFF; border-color: var(--primary); }
-    .btn-sm { padding: 0.28rem 0.65rem; font-size: 0.74rem; }
-    input, select { padding: 0.4rem 0.55rem; border: 1px solid #CBD5E1; border-radius: 10px; font-size: 0.84rem; background: #FFFFFF; color: var(--text); outline: none; }
-    input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(30, 36, 64, 0.12); }
-    .dropzone {
-      border: 2px dashed #94A3B8; border-radius: 14px; padding: 1.4rem 1rem; text-align: center;
-      background: var(--accent-soft); cursor: pointer; font-weight: 700; color: var(--primary); transition: 0.15s;
-    }
-    .dropzone.dragover, .dropzone:hover { background: #FEF3C7; border-color: var(--primary); }
-    .progress-wrap { width: 100%; background: #E2E8F0; border-radius: 999px; height: 10px; overflow: hidden; margin: 0.5rem 0; }
-    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--primary), #F59E0B); transition: width 0.2s; }
-    .scan-card { background: var(--card-sub); border: 1px solid var(--border); border-radius: 12px; padding: 0.8rem; margin-top: 0.65rem; }
-    .scan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(115px, 1fr)); gap: 0.55rem; align-items: end; }
-    .manual-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.55rem; align-items: end; }
-    .scan-grid label, .manual-grid label { display: flex; flex-direction: column; font-size: 0.74rem; font-weight: 700; color: var(--muted); gap: 0.25rem; }
-    .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700; color: #fff; line-height: 1.2; }
-    .bg-utouto { background: var(--utouto); color: var(--primary); }
-    .bg-suyasuya { background: var(--suyasuya); color: #083344; }
-    .bg-gussuri { background: var(--gussuri); }
-    .bg-tokucho { background: var(--tokucho); }
-    .bg-ok { background: var(--ok); }
-    .bg-danger { background: var(--danger); }
-    .rank-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0.9rem; }
-    table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8rem; background: #fff; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
-    th, td { border-bottom: 1px solid var(--border); padding: 0.45rem 0.4rem; text-align: center; }
-    th { background: #F1F5F9; color: var(--primary); font-weight: 700; font-size: 0.76rem; }
-    tr:last-child td { border-bottom: none; }
-    tr.border-row td { background: var(--accent-soft); font-weight: 700; color: #92400E; }
-    .scroll-x { overflow-x: auto; }
-    .header-form { display: flex; flex-direction: column; align-items: center; gap: 0.55rem; }
-    .header-form label { display: flex; align-items: center; gap: 0.5rem; font-size: 0.84rem; font-weight: 700; color: #334155; }
-    .day-block { margin: 0.7rem auto; background: var(--card-sub); padding: 0.85rem; border-radius: 14px; border: 1px solid var(--border); max-width: 500px; text-align: center; }
-    .day-title { font-size: 0.95rem; font-weight: 800; margin-bottom: 0.45rem; color: var(--primary); background: var(--accent-soft); border: 1px solid #FDE68A; display: inline-block; padding: 0.15rem 0.9rem; border-radius: 999px; }
-    .table-grid { display: grid; grid-template-columns: 1fr 0.22fr 1fr 0.65fr 0.85fr 0.75fr; align-items: center; font-size: 0.78rem; margin-bottom: 0.28rem; gap: 0.25rem; }
-    .table-grid input[type="time"] { width: 100%; padding: 0.25rem 0.3rem; font-size: 0.78rem; }
-    .stars { display: flex; justify-content: center; align-items: center; gap: 1.25rem; flex-wrap: wrap; margin-top: 0.85rem; font-weight: 700; font-size: 0.9rem; }
-    .star-group { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
-    .slider-row { display: grid; grid-template-columns: 82px 1fr 164px; gap: 0.5rem; align-items: center; margin: 0.55rem 0; font-size: 0.84rem; font-weight: 600; }
-    .slider-ctrl { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
-    .slider-ctrl input[type="range"] { flex: 1; min-width: 0; margin: 0; accent-color: var(--primary); }
-    .step-btn {
-      width: 30px; height: 30px; flex-shrink: 0; border-radius: 999px; border: 1px solid #CBD5E1;
-      background: #F1F5F9; color: var(--primary); font-size: 1rem; font-weight: 800; cursor: pointer;
-      display: inline-flex; align-items: center; justify-content: center; padding: 0; user-select: none; touch-action: manipulation;
-    }
-    .step-btn:hover { background: #E2E8F0; }
-    .step-btn:active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .sim-val-box { display: inline-flex; align-items: center; gap: 0.25rem; justify-content: flex-end; white-space: nowrap; }
-    .sim-min-input { width: 64px; padding: 0.24rem 0.35rem; font-size: 0.8rem; text-align: right; }
-    .sim-result { background: linear-gradient(135deg, var(--accent-soft), #FFFFFF); border: 2px solid var(--primary); border-radius: 14px; padding: 0.9rem; text-align: center; margin-top: 0.85rem; }
-    .row-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
-    .border-list { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
-    .api-key-actions { display: inline-flex; gap: 0.4rem; flex-wrap: nowrap; align-items: center; }
-    .note { font-size: 0.76rem; color: var(--muted); }
-    canvas#rhythmChart {
-      width: 100%; max-width: 760px; height: 360px; margin: 0.85rem auto; display: block;
-      background: var(--primary); border: 2px solid #0F172A; border-radius: 14px;
-    }
-    .api-bar { background: var(--card-sub); border: 1px solid var(--border); border-radius: 12px; padding: 0.6rem 0.75rem; margin-bottom: 0.75rem; }
-
-    /* リキッドグラス仕様・画面下部ナビゲーション */
-    .liquid-dock-wrap {
-      position: fixed;
-      left: 0; right: 0;
-      bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
-      z-index: 40;
-      display: flex;
-      justify-content: center;
-      padding: 0 0.85rem;
-      pointer-events: none;
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
-    }
-    .liquid-dock-wrap.is-hidden {
-      transform: translateY(calc(100% + 2.2rem));
-      opacity: 0;
-    }
-    .liquid-dock {
-      pointer-events: auto;
-      position: relative;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 0.22rem;
-      width: 100%;
-      max-width: 540px;
-      padding: 0.34rem;
-      border-radius: 28px;
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.86) 0%, rgba(243, 245, 249, 0.76) 52%, rgba(253, 248, 230, 0.82) 100%);
-      backdrop-filter: blur(22px) saturate(185%) contrast(106%);
-      -webkit-backdrop-filter: blur(22px) saturate(185%) contrast(106%);
-      border: 1px solid rgba(255, 255, 255, 0.9);
-      box-shadow:
-        0 14px 34px rgba(30, 36, 64, 0.18),
-        0 2px 8px rgba(30, 36, 64, 0.1),
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.95),
-        inset 0 -1px 2px rgba(148, 163, 184, 0.32);
-      touch-action: pan-y;
-    }
-    .liquid-dock::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      background: radial-gradient(130% 80% at 22% 0%, rgba(255, 255, 255, 0.78), transparent 58%);
-      pointer-events: none;
-    }
-    .dock-thumb {
-      position: absolute;
-      top: 0.34rem;
-      bottom: 0.34rem;
-      left: 0.34rem;
-      width: calc((100% - 0.68rem - 0.66rem) / 4);
-      border-radius: 22px;
-      background: linear-gradient(180deg, #FEF08A 0%, var(--accent) 100%);
-      border: 1px solid rgba(245, 158, 11, 0.55);
-      box-shadow:
-        0 6px 16px rgba(30, 36, 64, 0.16),
-        inset 0 1px 1px rgba(255, 255, 255, 0.9);
-      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      pointer-events: none;
-      z-index: 0;
-    }
-    .dock-btn {
-      position: relative;
-      z-index: 1;
-      background: transparent;
-      border: none;
-      border-radius: 22px;
-      padding: 0.42rem 0.2rem;
-      color: var(--muted);
-      font-size: 0.66rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 0.18rem;
-      min-width: 0;
-      transition: color 0.16s, transform 0.12s;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .dock-btn svg { width: 22px; height: 22px; flex-shrink: 0; }
-    .dock-btn span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-    .dock-btn.active { color: var(--primary); }
-    .dock-btn:active { transform: scale(0.95); }
+    body { background: var(--bg-grad); color: var(--text); padding-bottom:96px; -webkit-tap-highlight-color:transparent; }
+    header { background: #fff; border-bottom: 2px solid var(--border); box-shadow: 0 2px 10px rgba(30, 64, 120, 0.05); }
+    .app-card { background: var(--card); box-shadow: var(--shadow); border: 1px solid var(--border); }
+    input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
+    input[type=number] { -moz-appearance:textfield; }
+    #lv-track, #candy-chart { touch-action:none; user-select:none; }
+    .ico-candy { width:18px; height:14px; display:inline-block; flex-shrink:0; vertical-align:middle; }
+    .ico-shard { width:16px; height:14px; display:inline-block; flex-shrink:0; vertical-align:middle; }
   </style>
 </head>
 <body>
-  <header>
-    <h1>
-      睡眠記録
-      <svg class="masterball-icon" viewBox="0 0 64 64" aria-label="マスターボール">
-        <circle cx="32" cy="32" r="29" fill="#fff" stroke="#1E2440" stroke-width="4" />
-        <path d="M3 32 A29 29 0 0 1 61 32 Z" fill="#7e22ce" />
-        <circle cx="17" cy="18" r="5" fill="#ec4899" /><circle cx="47" cy="18" r="5" fill="#ec4899" />
-        <rect x="3" y="29" width="58" height="6" fill="#1E2440" />
-        <circle cx="32" cy="32" r="10" fill="#fff" stroke="#1E2440" stroke-width="4" /><circle cx="32" cy="32" r="4.5" fill="#cbd5e1" />
-      </svg>
-    </h1>
+  <header class="sticky top-0 z-30">
+    <div class="max-w-[640px] mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <img src="./favicon.png" alt="" onerror="this.style.display='none'" class="w-7 h-7 rounded-full object-cover bg-[#e8f3ff]">
+        <span class="font-bold text-[#1971d8]">EXP計算</span>
+      </div>
+      <button type="button" onclick="resetState()" class="text-xs bg-[#eef5ff] text-[#1971d8] border border-[#cfe2ff] px-3 py-1.5 rounded-full font-bold hover:bg-[#dceaff]">リセット</button>
+    </div>
   </header>
 
-  <div class="container" id="swipeContainer">
-    <section id="tab-scan" class="panel active">
-      <div class="card">
-        <h2>スクショスキャン（Gemini API）</h2>
-        <form class="api-bar row-actions" autocomplete="on" onsubmit="event.preventDefault(); saveApiKey();">
-          <input type="text" name="username" autocomplete="username" value="gemini-api-key" aria-hidden="true" tabindex="-1" style="position:fixed;left:-9999px;opacity:0;pointer-events:none;" />
-          <label style="font-size:0.8rem;font-weight:700;">APIキー（タブ内保持）:
-            <input type="password" id="apiKeyInput" name="password" placeholder="AIza..." style="width:190px;" autocomplete="current-password" onblur="detectAvailableModels()" onchange="detectAvailableModels()" />
-          </label>
-          <div class="api-key-actions">
-            <button type="button" class="btn btn-sm" onclick="saveApiKey()">保存</button>
-            <button type="button" class="btn btn-danger btn-sm" onclick="clearApiKey()">クリア</button>
-            <button type="button" class="btn btn-sm" onclick="detectAvailableModels(true)">AI再判定</button>
-          </div>
-          <label style="font-size:0.8rem;font-weight:700;">モデル:
-            <select id="modelSelect">
-              <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
-              <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-            </select>
-          </label>
-          <label style="font-size:0.8rem;font-weight:700;">読取領域:
-            <select id="cropModeSelect">
-              <option value="crop" selected>要所切り抜き</option>
-              <option value="full">全体解析</option>
-            </select>
-          </label>
-          <div id="modelDetectStatus" class="note" style="width:100%;">APIキー入力後に利用可能なAIを自動判定します。</div>
-        </form>
-
-        <div id="dropzone" class="dropzone" onclick="document.getElementById('fileInput').click()">
-          <div>ここにスクリーンショットを複数枚ドロップ、<br />またはタップして選択</div>
-          <div class="note" style="margin-top:0.25rem;">JPG / PNG / WebP 対応・重複ファイルは自動スキップします</div>
-          <input type="file" id="fileInput" accept="image/*" multiple hidden />
-        </div>
-
-        <div id="scanProgressWrap" style="display:none;margin-top:0.65rem;">
-          <div id="scanStatus" class="note">準備中...</div>
-          <div class="progress-wrap"><div id="scanProgressBar" class="progress-bar"></div></div>
-        </div>
-
-        <div id="scanQueueActions" style="display:none;margin-top:0.65rem;" class="row-actions">
-          <button class="btn btn-ok" onclick="commitAllScanned()">登録</button>
-          <button class="btn btn-danger btn-sm" onclick="clearScanQueue()">クリア</button>
-        </div>
-        <div id="scanResults"></div>
-      </div>
-
-      <div class="card">
-        <h2>手動登録フォーム</h2>
-        <div class="manual-grid" id="manualFormGrid">
-          <label>日付<input type="date" id="m_date" /></label>
-          <label>就寝時刻<input type="time" id="m_start" oninput="autoCalcManualTotal()" onchange="autoCalcManualTotal()" /></label>
-          <label>起床時刻<input type="time" id="m_end" oninput="autoCalcManualTotal()" onchange="autoCalcManualTotal()" /></label>
-          <label>うとうと(%)<input type="number" id="m_u_pct" min="0" max="100" oninput="calcManualMinutes()" onchange="calcManualMinutes()" /></label>
-          <label>すやすや(%)<input type="number" id="m_s_pct" min="0" max="100" oninput="calcManualMinutes()" onchange="calcManualMinutes()" /></label>
-          <label>ぐっすり(%)<input type="number" id="m_g_pct" min="0" max="100" oninput="calcManualMinutes()" onchange="calcManualMinutes()" /></label>
-          <label>うとうと(分)<input type="number" id="m_u_min" min="0" max="1440" /></label>
-          <label>すやすや(分)<input type="number" id="m_s_min" min="0" max="1440" /></label>
-          <label>ぐっすり(分)<input type="number" id="m_g_min" min="0" max="1440" /></label>
-          <label>睡眠タイプ
-            <select id="m_result">
-              <option value="とくちょうなし">とくちょうなし</option>
-              <option value="うとうと">うとうと</option>
-              <option value="すやすや">すやすや</option>
-              <option value="ぐっすり">ぐっすり</option>
-            </select>
-          </label>
-        </div>
-        <div class="row-actions" style="margin-top:0.75rem;">
-          <button class="btn btn-primary" onclick="addManualRecord()">登録</button>
-          <button class="btn" onclick="clearManualForm()">クリア</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="row-actions" style="justify-content:space-between;margin-bottom:0.6rem;">
-          <h2 style="margin:0;">保存済みデータ（<span id="recordCount">0</span> / 29件）</h2>
-          <div class="row-actions">
-            <button class="btn btn-sm" onclick="exportJSON()">JSON出力</button>
-            <button class="btn btn-sm" onclick="document.getElementById('importInput').click()">JSON読込</button>
-            <input type="file" id="importInput" accept=".json" hidden onchange="importJSON(event)" />
-            <button class="btn btn-danger btn-sm" onclick="clearAllRecords()">クリア</button>
+  <main class="max-w-[640px] mx-auto px-3 pt-4 space-y-3 text-xs">
+    <section class="app-card rounded-2xl p-4 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-7">
+          <div class="text-[#1e3a5f] font-bold mb-1.5">経験値テーブル</div>
+          <div class="grid grid-cols-4 gap-1.5" id="table-btns">
+            <button type="button" data-table="1.0" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center"><i class="fa-solid fa-bolt text-amber-500 text-sm mb-0.5"></i>通常<span class="text-[10px] text-[#6b7280]">×1.0</span></button>
+            <button type="button" data-table="1.5" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center"><i class="fa-solid fa-dragon text-indigo-500 text-sm mb-0.5"></i>600族<span class="text-[10px] text-[#6b7280]">×1.5</span></button>
+            <button type="button" data-table="1.8" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center"><i class="fa-solid fa-crown text-rose-500 text-sm mb-0.5"></i>伝説<span class="text-[10px] text-[#6b7280]">×1.8</span></button>
+            <button type="button" data-table="2.2" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center">
+              <svg class="w-4 h-4" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <path d="M22 25.5C27.5 26 32.5 21.5 31 15C29.8 9.8 24.5 7 20.5 9.5" stroke="#F472B6" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M10.5 14.5L9.2 8.2L14.2 12L19.4 12L23.5 8.2L22.5 14.5C23.4 16.5 23.4 20.7 16.8 22.8C10.2 20.7 10.2 16.5 10.5 14.5Z" fill="#F9A8D4"/>
+              </svg>
+              幻<span class="text-[10px] text-[#6b7280]">×2.2</span>
+            </button>
           </div>
         </div>
-        <div class="scroll-x">
-          <table>
-            <thead><tr><th>日付</th><th>就寝〜起床</th><th>合計</th><th>うとうと</th><th>すやすや</th><th>ぐっすり</th><th>結果</th><th>操作</th></tr></thead>
-            <tbody id="recordsTbody"></tbody>
-          </table>
+        <div class="sm:col-span-5 space-y-1" id="nature-btns">
+          <div class="text-[#1e3a5f] font-bold mb-1">性格</div>
+          <button type="button" data-nature="0.82" class="w-full py-1.5 rounded-xl border-2 font-bold">▲▲ 上昇 (×0.82)</button>
+          <button type="button" data-nature="1.0" class="w-full py-1.5 rounded-xl border-2 font-bold">通常 (×1.00)</button>
+          <button type="button" data-nature="1.22" class="w-full py-1.5 rounded-xl border-2 font-bold">▼▼ 下降 (×1.22)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 bg-[#f8fbff] p-2.5 rounded-xl border border-[#e1e8f2]">
+        <label class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">睡眠EXP</span><input id="sleep-base" type="number" min="0" class="w-full h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="syncParams()"></label>
+        <label class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">眠ボ(+28)</span><input id="sleep-bonus" type="number" min="0" max="5" class="w-full h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="syncParams()"></label>
+        <div class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">リラックス</span><div class="h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg flex items-center font-bold text-[#22c55e]">ON (600/日)</div></div>
+      </div>
+      <div class="flex justify-between text-[11px] font-bold text-[#6b7280]">
+        <span id="sleep-rate-text"></span>
+        <span class="text-[#1971d8]">おひるね: 600 EXP/日</span>
+      </div>
+
+      <div class="grid grid-cols-11 gap-2 items-start">
+        <div class="col-span-5 space-y-1.5">
+          <div class="text-center text-[#1e3a5f] font-bold">開始Lv</div>
+          <div class="flex gap-1">
+            <button type="button" onclick="setLv('start',state.startLv-1)" class="w-8 h-9 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded-lg font-bold">−</button>
+            <input id="start-lv" type="number" min="1" max="69" class="w-full h-9 text-center border border-[#cfd8e3] rounded-lg font-extrabold" onchange="setLv('start',+this.value)">
+            <button type="button" onclick="setLv('start',state.startLv+1)" class="w-8 h-9 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded-lg font-bold">＋</button>
+          </div>
+          <div id="start-presets" class="flex flex-wrap justify-center gap-1"></div>
+          <label class="flex items-center justify-between gap-1.5 bg-[#f8fbff] border border-[#e1e8f2] rounded-lg px-2 py-1">
+            <span class="text-[10px] text-[#6b7280] font-bold whitespace-nowrap">次Lvまで</span>
+            <input id="next-exp-input" type="number" min="0" class="w-16 h-6 px-1.5 text-right bg-white border border-[#cfd8e3] rounded font-bold" onchange="setNextExpOverride(this.value)">
+          </label>
+        </div>
+        <div class="col-span-1 text-center text-[#6b7280] font-bold pt-8">→</div>
+        <div class="col-span-5 space-y-1.5">
+          <div class="text-center text-[#1e3a5f] font-bold">目標Lv</div>
+          <div class="flex gap-1">
+            <button type="button" onclick="setLv('goal',state.goalLv-1)" class="w-8 h-9 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded-lg font-bold">−</button>
+            <input id="goal-lv" type="number" min="2" max="70" class="w-full h-9 text-center border border-[#cfd8e3] rounded-lg font-extrabold" onchange="setLv('goal',+this.value)">
+            <button type="button" onclick="setLv('goal',state.goalLv+1)" class="w-8 h-9 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded-lg font-bold">＋</button>
+          </div>
+          <div id="goal-presets" class="flex flex-wrap justify-center gap-1"></div>
+        </div>
+      </div>
+
+      <div class="pt-1 space-y-3">
+        <div class="flex items-baseline justify-between">
+          <span class="font-bold text-[#1e3a5f]">必要EXP</span>
+          <span class="text-2xl font-extrabold text-[#1971d8]"><span id="req-exp">0</span> <span class="text-xs">EXP</span></span>
+        </div>
+        <div id="lv-track" class="relative w-full h-3 bg-[#e2ecf8] rounded-full cursor-pointer">
+          <div id="lv-bar" class="absolute top-0 h-full bg-gradient-to-r from-[#2d8cff] to-[#60a5fa] rounded-full pointer-events-none"></div>
+          <div data-handle="start" id="m-start" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 bg-[#1971d8] border-2 border-white rounded-full shadow"><span id="l-start" class="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-bold whitespace-nowrap pointer-events-none"></span></div>
+          <div data-handle="goal" id="m-goal" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 bg-[#22c55e] border-2 border-white rounded-full shadow"><span id="l-goal" class="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-bold text-[#15803d] whitespace-nowrap pointer-events-none"></span></div>
         </div>
       </div>
     </section>
 
-    <section id="tab-rank" class="panel">
-      <div class="card">
-        <h2>3タイプ独立・上位10位ランキング</h2>
-        <p class="note" style="margin-top:0;">過去最大29件を参照し、0分は候補外とします。<br />割合は小数点第2位まで算出し、10位と同率の値も候補に入ります。</p>
-        <div id="borderSummary" class="border-list" style="margin-bottom:0.85rem;"></div>
-        <div class="rank-grid" id="rankGrid"></div>
+    <div class="bg-[#e8f3ff] border border-[#cfe2ff] p-1 rounded-full grid grid-cols-2 gap-1" id="tab-btns">
+      <button type="button" data-tab="cost" class="py-2 rounded-full font-bold">必要コスト</button>
+      <button type="button" data-tab="plan" class="py-2 rounded-full font-bold">育成プラン</button>
+    </div>
+
+    <section id="pane-plan" class="app-card rounded-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="font-bold text-[#1e3a5f]">区間一覧</span>
+        <button type="button" onclick="addSegment()" class="px-2.5 py-1 bg-[#2d8cff] text-white rounded-lg font-bold shadow-sm hover:bg-[#1971d8]">＋ 区間追加</button>
+      </div>
+      <div id="seg-cards" class="flex gap-2 overflow-x-auto pb-1"></div>
+      <div id="plan-sum" class="bg-[#f8fbff] border border-[#e1e8f2] rounded-xl px-3 py-2 font-bold flex flex-wrap gap-3 justify-between items-center"></div>
+      <div class="border-t border-[#e1e8f2] pt-3 space-y-2.5">
+        <div class="flex justify-between items-center font-bold">
+          <span id="edit-title" class="text-[#1e3a5f]">区間1</span>
+          <div class="flex items-center gap-2">
+            <span id="edit-exp" class="text-[#1971d8]"></span>
+            <button type="button" id="del-seg-btn" onclick="deleteSegment()" class="px-2 py-0.5 text-[#b91c1c] bg-[#fee2e2] border border-[#fecaca] rounded">削除</button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <span>到達Lv</span>
+          <input id="seg-end-lv" type="number" class="w-16 h-8 text-center border border-[#cfd8e3] rounded-lg font-bold" onchange="setSegEndLv(+this.value)">
+          <div class="grid grid-cols-3 gap-1.5 flex-1" id="method-btns">
+            <button type="button" data-m="candy" class="py-1.5 rounded-lg border-2 font-bold">アメ</button>
+            <button type="button" data-m="sleep" class="py-1.5 rounded-lg border-2 font-bold">睡眠</button>
+            <button type="button" data-m="nap" class="py-1.5 rounded-lg border-2 font-bold">おひるね</button>
+          </div>
+        </div>
+
+        <!-- アメ育成最適化グラフ（アメ選択時のみ表示・指定配色） -->
+        <div id="candy-opt-box" class="hidden bg-[#f8fbff] border border-[#e1e8f2] rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex gap-1 bg-white p-0.5 rounded-lg border border-[#e1e8f2] text-[10px] font-bold">
+              <button type="button" id="bt-mini" onclick="setSegBoostType('mini')" class="px-2.5 py-1 rounded-md">ミニ飴ブ(×4)</button>
+              <button type="button" id="bt-full" onclick="setSegBoostType('full')" class="px-2.5 py-1 rounded-md">ガチ飴ブ(×5)</button>
+            </div>
+            <div class="text-[11px] font-extrabold text-[#1971d8]">EXP +<span id="opt-exp">0</span></div>
+          </div>
+
+          <div class="grid grid-cols-11 items-center text-center bg-white rounded-xl p-2.5 border border-[#e1e8f2]">
+            <div class="col-span-5 space-y-1">
+              <div class="text-[11px] font-bold text-[#6b7280]">アメブースト</div>
+              <label class="flex items-center justify-center gap-1">
+                <span class="candy-ico-boost"></span>
+                <input id="opt-b-candy-input" type="number" min="0" class="w-20 h-7 px-1.5 text-center bg-[#f8fbff] border border-[#cfd8e3] rounded-lg font-extrabold text-[#1e3a5f]" onchange="setBoostCandyFromInput(this.value)">
+              </label>
+              <div class="text-xs font-bold text-[#d97706] flex items-center justify-center gap-1">
+                <span class="shard-ico"></span><span id="opt-b-shard">0</span>
+              </div>
+              <div class="text-[11px] font-bold text-[#6b7280]">LV → <span id="opt-b-lv">0</span></div>
+            </div>
+            <div class="col-span-1 text-lg font-bold text-[#6b7280]">＋</div>
+            <div class="col-span-5 space-y-1">
+              <div class="text-[11px] font-bold text-[#6b7280]">通常強化</div>
+              <label class="flex items-center justify-center gap-1">
+                <span class="candy-ico-normal"></span>
+                <input id="opt-n-candy-input" type="number" min="0" class="w-20 h-7 px-1.5 text-center bg-[#f8fbff] border border-[#cfd8e3] rounded-lg font-extrabold text-[#1e3a5f]" onchange="setNormalCandyFromInput(this.value)">
+              </label>
+              <div class="text-xs font-bold text-[#d97706] flex items-center justify-center gap-1">
+                <span class="shard-ico"></span><span id="opt-n-shard">0</span>
+              </div>
+              <div class="text-[11px] font-bold text-[#6b7280]">LV → <span id="opt-n-lv">0</span></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-[10px] text-[#6b7280] px-1">
+            <span class="flex items-center gap-2 font-bold">
+              <span class="inline-flex items-center gap-1 text-[#1971d8]"><span class="candy-ico-normal"></span>アメ</span>
+              <span class="inline-flex items-center gap-1 text-[#d97706]"><span class="shard-ico"></span>かけら</span>
+              <span class="text-[#6b7280]">タップ/ドラッグ可</span>
+            </span>
+            <span class="font-extrabold text-[#1e3a5f] inline-flex items-center gap-1">合計<span class="shard-ico"></span><span id="opt-tot-shard">0</span></span>
+          </div>
+
+          <div id="candy-chart" class="relative w-full h-60 border-2 border-[#1e63c4] rounded-xl cursor-crosshair overflow-hidden">
+            <canvas id="candy-canvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <div id="nap-box" class="hidden bg-[#fff6d6] border border-[#e1e8f2] rounded-xl p-3 space-y-2">
+          <div class="flex gap-2">
+            <input id="nap-start" type="datetime-local" class="flex-1 h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="setNapStart(this.value)">
+            <button type="button" onclick="setNapStart(nowLocal())" class="px-3 bg-[#eef5ff] border border-[#cfe2ff] rounded-lg font-bold text-[#1971d8]">現在時刻</button>
+          </div>
+          <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-[#e1e8f2]">
+            <div><div class="text-[10px] text-[#1971d8] font-bold">引き取るべき日時</div><div id="nap-pickup" class="font-extrabold text-sm"></div></div>
+            <span id="nap-badge" class="px-2 py-0.5 rounded-full bg-[#e8f3ff] text-[#1971d8] font-bold text-[10px]"></span>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section id="tab-sim" class="panel">
-      <div class="card">
-        <h2>目標スコア＆タイプ判定シミュレーター</h2>
-        <div class="scan-grid" style="margin-bottom:0.8rem;">
-          <label>目標スコア（1〜100点）<input type="number" id="simScore" min="1" max="100" value="100" oninput="updateSimulator()" /></label>
-          <label>必要合計時間（分）<input type="number" id="simTotalMin" min="1" max="1440" value="510" oninput="onSimTotalMinChange()" /></label>
+    <section id="pane-cost" class="hidden app-card rounded-2xl p-4 space-y-3">
+      <div class="bg-[#fff6d6] border border-[#e1e8f2] rounded-xl p-3 space-y-2">
+        <div class="flex justify-between font-bold text-[#7c5800]"><span>ミニ飴ブ（1日×日数）</span><span id="mini-cap-label"></span></div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="mini-daily" type="number" min="0" class="h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="syncParams()">
+          <input id="mini-days" type="number" min="0" class="h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="syncParams()">
         </div>
-        <div id="simThresholdBox" class="scroll-x" style="margin-bottom:0.85rem;"></div>
-        <h3>判定テスト</h3>
-        <div id="sliderRows"></div>
-        <div class="note" id="simSumNote">合計: 510 / 510分</div>
-        <div id="simResult" class="sim-result"></div>
       </div>
+      <table class="w-full text-left border border-[#e1e8f2] bg-white"><thead><tr class="border-b border-[#e1e8f2] text-[#1e3a5f] bg-[#f0f6ff]"><th class="py-1.5 px-2">方法</th><th class="text-right px-2">量・日数</th><th class="text-right px-2">かけら</th><th class="text-right px-2">備考</th></tr></thead><tbody id="cost-rows" class="divide-y divide-[#e1e8f2]"></tbody></table>
     </section>
+  </main>
 
-    <section id="tab-week" class="panel">
-      <div class="card">
-        <h2>睡眠スケジュール提案</h2>
-        <div class="header-form">
-          <label>就寝予定時刻:<input type="time" id="plannedStart" /></label>
-          <label>希望睡眠時間(分):<input type="number" id="desiredDuration" min="0" max="1440" step="1" style="width:90px;" /></label>
-          <label>目標MST:<input type="time" id="targetMST" /></label>
-          <button class="btn btn-primary" onclick="suggestSleepTime()">提案</button>
-          <div id="suggestionResult" style="font-size:0.86rem;font-weight:700;color:var(--primary);"></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="row-actions" style="justify-content:space-between;margin-bottom:0.5rem;">
-          <h2 style="margin:0;">週間スケジュール</h2>
-          <button class="btn btn-danger btn-sm" onclick="clearWeekSchedule()">クリア</button>
-        </div>
-        <div id="weekRangeLabel" class="note" style="margin-bottom:0.4rem;"></div>
-        <div id="daysContainer"></div>
-      </div>
-      <div class="card" style="text-align:center;">
-        <h2>睡眠リズム（1週間のまとめグラフ）</h2>
-        <button class="btn btn-primary" onclick="evaluateAll()">週の評価</button>
-        <div id="weeklyStats" style="margin-top:0.6rem;font-weight:700;color:var(--primary);"></div>
-        <canvas id="rhythmChart" width="760" height="360"></canvas>
-        <div class="stars" id="starRatings"></div>
-      </div>
-    </section>
+  <div class="fixed bottom-0 inset-x-0 bg-[#f4f7fb]/95 border-t border-[#e1e8f2] p-3 flex gap-2 max-w-[640px] mx-auto">
+    <button type="button" onclick="openSaveModal()" class="flex-1 h-11 bg-[#2d8cff] text-white font-extrabold rounded-full shadow hover:bg-[#1971d8]">保存</button>
+    <button type="button" onclick="toggleModal(true)" class="flex-1 h-11 bg-[#eef5ff] text-[#1971d8] border border-[#cfe2ff] font-bold rounded-full shadow hover:bg-[#dceaff]">保存済み (<span id="saved-cnt">0</span>)</button>
   </div>
 
-  <nav class="liquid-dock-wrap" id="liquidDockWrap" aria-label="画面下部メニュー">
-    <div class="liquid-dock" id="liquidDock">
-      <div class="dock-thumb" id="dockThumb" aria-hidden="true"></div>
-      <button type="button" class="dock-btn active" data-tab="scan">
-        <svg viewBox="0 0 28 24" fill="none" aria-hidden="true">
-          <text x="1" y="19" fill="currentColor" font-size="14" font-weight="900" font-family="sans-serif">Z</text>
-          <text x="11" y="15" fill="#38bdf8" font-size="10.5" font-weight="900" font-family="sans-serif">z</text>
-          <text x="18.5" y="11.5" fill="#2c4a9e" font-size="8.5" font-weight="900" font-family="sans-serif">z</text>
-        </svg>
-        <span>29件管理</span>
-      </button>
-      <button type="button" class="dock-btn" data-tab="rank">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M3 18h18l1.5-10-5.5 4.5L12 5 7 12.5 1.5 8 3 18Z" fill="rgba(245,158,11,0.22)" />
-          <path d="M3 20.5h18" />
-        </svg>
-        <span>ランキング</span>
-      </button>
-      <button type="button" class="dock-btn" data-tab="sim">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M3.5 20.5h17" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-          <rect x="5" y="12.5" width="3.5" height="6" rx="1" fill="#f59e0b" />
-          <rect x="10.25" y="7.5" width="3.5" height="11" rx="1" fill="#38bdf8" />
-          <rect x="15.5" y="10.5" width="3.5" height="8" rx="1" fill="#2c4a9e" />
-        </svg>
-        <span>判定シミュ</span>
-      </button>
-      <button type="button" class="dock-btn" data-tab="week">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3" y="4.5" width="18" height="16" rx="3" fill="rgba(56,189,248,0.16)" />
-          <path d="M8 2.5v4M16 2.5v4M3 9.5h18" />
-          <circle cx="8.5" cy="14" r="1.2" fill="currentColor" stroke="none" />
-          <circle cx="12" cy="14" r="1.2" fill="currentColor" stroke="none" />
-          <circle cx="15.5" cy="14" r="1.2" fill="#2c4a9e" stroke="none" />
-        </svg>
-        <span>週間MST</span>
-      </button>
-    </div>
-  </nav>
-
-<script>
-const STORAGE_KEY = "sleep_records_29_v1";
-const WEEK_KEY = "sleep_week_schedule_v2";
-const API_KEY_SESSION = "gemini_api_key_session_v1";
-const MAX_RECORDS = 29;
-const weekdays = ["mon","tue","wed","thu","fri","sat","sun"];
-const dayLabels = ["月","火","水","木","金","土","日"];
-const TAB_ORDER = ["scan","rank","sim","week"];
-const TYPES = [
-  { key: "u", name: "うとうと", cls: "bg-utouto" },
-  { key: "s", name: "すやすや", cls: "bg-suyasuya" },
-  { key: "g", name: "ぐっすり", cls: "bg-gussuri" }
-];
-const ALLOWED_RESULT_TYPES = new Set(["うとうと","すやすや","ぐっすり","とくちょうなし"]);
-const MODEL_PRIORITY = ["gemini-2.5-flash","gemini-2.5-flash-lite","gemini-2.0-flash","gemini-2.0-flash-lite","gemini-1.5-flash","gemini-1.5-flash-8b"];
-
-const appState = {
-  records: [], scanQueue: [], seenFiles: new Set(), manualAutoTotal: 0,
-  apiKeyMemory: "", availableModels: MODEL_PRIORITY.slice(0, 2), lastCheckedKey: "", detectingModels: false,
-  activeTab: "scan"
-};
-
-const storageGet = (s, k) => { try { return s.getItem(k); } catch { return null; } };
-const storageRemove = (s, k) => { try { s.removeItem(k); } catch {} };
-function storageSet(s, k, v) {
-  try { s.setItem(k, v); return true; }
-  catch (e) { alert("ストレージ保存に失敗しました（容量不足または制限モードの可能性があります）: " + e.message); return false; }
-}
-const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
-const ratio = (min, total) => total > 0 ? (min / total) * 100 : 0;
-const sanitizeDate = d => typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : "";
-const clampNonNegInt = (v, max = 1440) => Number.isFinite(+v) ? Math.min(max, Math.max(0, Math.round(+v))) : 0;
-const makeId = () => crypto?.randomUUID?.() || ("id_" + Date.now() + "_" + Math.random().toString(36).slice(2, 9));
-
-function timeToMin(t) {
-  if (!t || !/^\d{2}:\d{2}$/.test(t)) return null;
-  const [h, m] = t.split(":").map(Number);
-  return h >= 0 && h <= 23 && m >= 0 && m <= 59 ? h * 60 + m : null;
-}
-const minToTime = min => `${Math.floor(((min % 1440) + 1440) % 1440 / 60).toString().padStart(2,"0")}:${Math.floor(((min % 1440) + 1440) % 1440 % 60).toString().padStart(2,"0")}`;
-const sanitizeTime = t => timeToMin(t) !== null ? t : "";
-
-let holdTimer = null, holdInterval = null, suppressNextClick = false;
-function stopHold() { clearTimeout(holdTimer); clearInterval(holdInterval); holdTimer = holdInterval = null; }
-function startStepHold(key, delta) {
-  stopHold(); suppressNextClick = false;
-  holdTimer = setTimeout(() => { suppressNextClick = true; holdInterval = setInterval(() => { if (!stepSlider(key, delta, true)) stopHold(); }, 65); }, 320);
-}
-window.addEventListener("pointerup", stopHold);
-window.addEventListener("pointercancel", stopHold);
-window.addEventListener("blur", stopHold);
-
-function buildSliderRows() {
-  const defaults = { u: 100, s: 250, g: 160 };
-  document.getElementById("sliderRows").innerHTML = TYPES.map(t => `
-    <div class="slider-row">
-      <span><span class="badge ${t.cls}">${t.name}</span></span>
-      <div class="slider-ctrl">
-        <button type="button" class="step-btn" aria-label="${t.name}を1分減らす"
-          onpointerdown="startStepHold('${t.key}',-1)"
-          onclick="if(suppressNextClick){suppressNextClick=false;return;}stepSlider('${t.key}',-1,true)">−</button>
-        <input type="range" id="sl_${t.key}" min="0" max="510" value="${defaults[t.key]}" oninput="onSliderInput('${t.key}')" />
-        <button type="button" class="step-btn" aria-label="${t.name}を1分増やす"
-          onpointerdown="startStepHold('${t.key}',1)"
-          onclick="if(suppressNextClick){suppressNextClick=false;return;}stepSlider('${t.key}',1,true)">+</button>
+  <!-- 保存用モーダル -->
+  <div id="save-modal" class="fixed inset-0 z-50 hidden bg-[#1e3a5f]/40 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)closeSaveModal()">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-3 text-xs border border-[#e1e8f2]">
+      <div class="font-extrabold text-sm text-[#1e3a5f]">プランを保存</div>
+      <label class="block space-y-1">
+        <span class="text-[#6b7280] font-bold">ポケモン名（任意）</span>
+        <input id="pokemon-name-input" type="text" maxlength="30" placeholder="例: カイリュー、ニンフィア" class="w-full h-10 px-3 border border-[#cfd8e3] rounded-xl font-bold focus:outline-none focus:border-[#2d8cff]">
+      </label>
+      <div class="flex gap-2 justify-end">
+        <button type="button" onclick="closeSaveModal()" class="px-4 py-2 rounded-xl border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] font-bold">キャンセル</button>
+        <button type="button" onclick="savePlan()" class="px-5 py-2 rounded-xl bg-[#2d8cff] text-white font-extrabold">保存する</button>
       </div>
-      <span class="sim-val-box">
-        <input type="number" class="sim-min-input" id="num_${t.key}" min="0" max="1440" value="${defaults[t.key]}"
-          oninput="onManualMinInput('${t.key}')" onchange="onManualMinInput('${t.key}')" />分
-        <span id="lbl_${t.key}">(0.00%)</span>
-      </span>
-    </div>`).join("");
-}
+    </div>
+  </div>
 
-function init() {
-  storageRemove(localStorage, "gemini_api_key_v1");
-  const sessKey = storageGet(sessionStorage, API_KEY_SESSION) || "";
-  appState.apiKeyMemory = sessKey;
-  document.getElementById("apiKeyInput").value = sessKey;
+  <!-- 保存済み一覧モーダル -->
+  <div id="modal" class="fixed inset-0 z-50 hidden bg-[#1e3a5f]/40 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)toggleModal(false)">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-2 max-h-[75vh] overflow-y-auto text-xs border border-[#e1e8f2]" id="modal-list"></div>
+  </div>
 
-  let parsed = [];
-  try { const tmp = JSON.parse(storageGet(localStorage, STORAGE_KEY) || "[]"); if (Array.isArray(tmp)) parsed = tmp; } catch {}
-  appState.records = normalizeAndDedupeRecords(parsed);
-
-  buildSliderRows();
-  buildWeekUI();
-  syncWeekFromLatestRecords(true);
-  setupDockAndSwipe();
-  setupScrollHideDock();
-  setupDropzone();
-  renderAll();
-  updateSimulator();
-  evaluateAll();
-  updateDockThumb();
-  if (sessKey) detectAvailableModels(true);
-}
-
-function switchTab(tabName) {
-  if (!TAB_ORDER.includes(tabName)) return;
-  appState.activeTab = tabName;
-  document.querySelectorAll(".dock-btn").forEach(btn => btn.classList.toggle("active", btn.dataset.tab === tabName));
-  document.querySelectorAll(".panel").forEach(panel => panel.classList.toggle("active", panel.id === "tab-" + tabName));
-  updateDockThumb();
-  document.getElementById("liquidDockWrap").classList.remove("is-hidden");
-  if (tabName === "week") { syncWeekFromLatestRecords(true); evaluateAll(); }
-}
-
-function updateDockThumb() {
-  const dock = document.getElementById("liquidDock"), thumb = document.getElementById("dockThumb");
-  const activeBtn = dock.querySelector(`.dock-btn[data-tab="${appState.activeTab}"]`);
-  if (!dock || !thumb || !activeBtn) return;
-  const dockRect = dock.getBoundingClientRect(), btnRect = activeBtn.getBoundingClientRect();
-  thumb.style.width = `${btnRect.width}px`;
-  thumb.style.transform = `translateX(${btnRect.left - dockRect.left - 5.44}px)`;
-}
-
-function setupDockAndSwipe() {
-  document.querySelectorAll(".dock-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
-
-  const swipeEl = document.getElementById("swipeContainer");
-  let startX = 0, startY = 0, tracking = false;
-  const ignoreSwipeSelector = "input, select, textarea, button, table, canvas, .scroll-x";
-
-  swipeEl.addEventListener("touchstart", e => {
-    if (e.touches.length !== 1 || e.target.closest(ignoreSwipeSelector)) { tracking = false; return; }
-    startX = e.touches[0].clientX;
-    startY = e.touches[0].clientY;
-    tracking = true;
-  }, { passive: true });
-
-  swipeEl.addEventListener("touchend", e => {
-    if (!tracking || !e.changedTouches.length) return;
-    tracking = false;
-    const dx = e.changedTouches[0].clientX - startX;
-    const dy = e.changedTouches[0].clientY - startY;
-    if (Math.abs(dx) < 68 || Math.abs(dx) < Math.abs(dy) * 1.45) return;
-    const idx = TAB_ORDER.indexOf(appState.activeTab);
-    if (dx < 0 && idx < TAB_ORDER.length - 1) switchTab(TAB_ORDER[idx + 1]);
-    if (dx > 0 && idx > 0) switchTab(TAB_ORDER[idx - 1]);
-  }, { passive: true });
-
-  const dock = document.getElementById("liquidDock");
-  let dockStartX = 0, dockTracking = false;
-  dock.addEventListener("touchstart", e => {
-    if (e.touches.length !== 1) return;
-    dockStartX = e.touches[0].clientX;
-    dockTracking = true;
-  }, { passive: true });
-  dock.addEventListener("touchend", e => {
-    if (!dockTracking || !e.changedTouches.length) return;
-    dockTracking = false;
-    const dx = e.changedTouches[0].clientX - dockStartX;
-    if (Math.abs(dx) < 42) return;
-    const idx = TAB_ORDER.indexOf(appState.activeTab);
-    if (dx < 0 && idx < TAB_ORDER.length - 1) switchTab(TAB_ORDER[idx + 1]);
-    if (dx > 0 && idx > 0) switchTab(TAB_ORDER[idx - 1]);
-  }, { passive: true });
-}
-
-function setupScrollHideDock() {
-  const dockWrap = document.getElementById("liquidDockWrap");
-  let lastY = window.scrollY || 0, ticking = false;
-  window.addEventListener("scroll", () => {
-    if (ticking) return;
-    ticking = true;
-    requestAnimationFrame(() => {
-      const y = window.scrollY || 0;
-      const delta = y - lastY;
-      if (y <= 24) dockWrap.classList.remove("is-hidden");
-      else if (delta > 8) dockWrap.classList.add("is-hidden");
-      else if (delta < -8) dockWrap.classList.remove("is-hidden");
-      lastY = y;
-      ticking = false;
-    });
-  }, { passive: true });
-}
-
-const getActiveApiKey = () => document.getElementById("apiKeyInput").value.trim() || appState.apiKeyMemory;
-
-function saveApiKey() {
-  const k = document.getElementById("apiKeyInput").value.trim();
-  appState.apiKeyMemory = k;
-  if (!k) { storageRemove(sessionStorage, API_KEY_SESSION); alert("APIキーをクリアしました。"); return; }
-  if (storageSet(sessionStorage, API_KEY_SESSION, k)) detectAvailableModels(true);
-}
-
-function clearApiKey() {
-  appState.apiKeyMemory = appState.lastCheckedKey = "";
-  document.getElementById("apiKeyInput").value = "";
-  storageRemove(sessionStorage, API_KEY_SESSION);
-  setModelSelectOptions(MODEL_PRIORITY.slice(0, 2), "gemini-2.5-flash");
-  document.getElementById("modelDetectStatus").textContent = "APIキー入力後に利用可能なAIを自動判定します。";
-}
-
-function rankModelId(id) {
-  const i = MODEL_PRIORITY.indexOf(id);
-  if (i !== -1) return i;
-  if (id.includes("2.5") && id.includes("flash")) return id.includes("lite") ? 101 : 100;
-  return id.includes("flash") ? 102 : id.includes("pro") ? 103 : 200;
-}
-
-function setModelSelectOptions(models, selectedId) {
-  const sel = document.getElementById("modelSelect");
-  const list = [...new Set(models.filter(Boolean))];
-  if (!list.length) list.push("gemini-2.5-flash");
-  sel.innerHTML = list.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
-  sel.value = list.includes(selectedId) ? selectedId : list[0];
-}
-
-async function detectAvailableModels(force = false) {
-  const apiKey = getActiveApiKey(), statusEl = document.getElementById("modelDetectStatus");
-  if (!apiKey) { statusEl.textContent = "APIキー入力後に利用可能なAIを自動判定します。"; return; }
-  if (appState.detectingModels || (!force && appState.lastCheckedKey === apiKey)) return;
-  appState.detectingModels = true;
-  statusEl.textContent = "APIキーから利用可能なAIを判定中...";
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    const models = (data?.models || [])
-      .filter(m => m.supportedGenerationMethods?.includes("generateContent"))
-      .map(m => String(m.name || "").replace(/^models\//, ""))
-      .filter(id => /^gemini-/i.test(id) && !/embedding|imagen|veo|aqa|tts/i.test(id))
-      .sort((a, b) => rankModelId(a) - rankModelId(b) || a.localeCompare(b));
-    if (!models.length) throw new Error("利用可能なGeminiモデルが見つかりません");
-    appState.availableModels = models; appState.lastCheckedKey = apiKey;
-    setModelSelectOptions(models, models[0]);
-    statusEl.textContent = `自動選択: ${models[0]}（利用可能 ${models.length} 件）`;
-  } catch (e) {
-    appState.availableModels = MODEL_PRIORITY.slice(0, 2);
-    setModelSelectOptions(appState.availableModels, "gemini-2.5-flash");
-    statusEl.textContent = `自動判定に失敗したため既定モデルを使用します（${e.message}）`;
-  } finally { appState.detectingModels = false; }
-}
-
-function setupDropzone() {
-  const dz = document.getElementById("dropzone"), fi = document.getElementById("fileInput");
-  dz.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("dragover"); });
-  dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
-  dz.addEventListener("drop", e => { e.preventDefault(); dz.classList.remove("dragover"); if (e.dataTransfer.files?.length) handleFiles([...e.dataTransfer.files]); });
-  fi.addEventListener("change", e => { if (e.target.files?.length) handleFiles([...e.target.files]); fi.value = ""; });
-}
-
-function resizeImageToBase64(file, cropMode = "crop", maxSide = 960) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error("ファイル読み込み失敗"));
-    reader.onload = ev => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("画像デコード失敗"));
-      img.onload = () => {
-        const { width: w, height: h } = img, canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-        if (cropMode === "full") {
-          const s = Math.min(1, maxSide / Math.max(w, h));
-          canvas.width = Math.max(1, Math.round(w * s)); canvas.height = Math.max(1, Math.round(h * s));
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        } else {
-          const topH = Math.round(h * 0.16), midY = Math.round(h * 0.40), midH = Math.round(h * 0.32), gap = Math.round(h * 0.02);
-          const s = Math.min(1, maxSide / Math.max(w, topH + gap + midH));
-          canvas.width = Math.max(1, Math.round(w * s)); canvas.height = Math.max(1, Math.round((topH + gap + midH) * s));
-          ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, w, topH, 0, 0, w * s, topH * s);
-          ctx.drawImage(img, 0, midY, w, midH, 0, (topH + gap) * s, w * s, midH * s);
-        }
-        resolve({ base64: canvas.toDataURL("image/jpeg", 0.78).split(",")[1], mimeType: "image/jpeg" });
-      };
-      img.src = ev.target.result;
+  <script>
+    const candySvg = (tone='normal') => {
+      const isBoost = tone === 'boost';
+      const wrap = isBoost ? '#FB7185' : '#F472B6';
+      const wrapEdge = isBoost ? '#BE123C' : '#DB2777';
+      const gradId = isBoost ? 'candyGradBoost' : 'candyGradNormal';
+      const c1 = isBoost ? '#FDE047' : '#FEF08A';
+      const c2 = isBoost ? '#FB923C' : '#FDBA74';
+      return `<svg class="ico-candy" viewBox="0 0 36 26" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="${gradId}" x1="10" y1="6" x2="26" y2="20" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </linearGradient>
+        </defs>
+        <path d="M9.5 13L3 7.2L2.2 13L3 18.8L9.5 13Z" fill="${wrap}" stroke="${wrapEdge}" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M26.5 13L33 7.2L33.8 13L33 18.8L26.5 13Z" fill="${wrap}" stroke="${wrapEdge}" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="8.5" y="6" width="19" height="14" rx="7" fill="url(#${gradId})" stroke="#EA580C" stroke-width="1.6"/>
+        <circle cx="14.5" cy="11.5" r="1.4" fill="#FFFBEB"/>
+        <circle cx="21.5" cy="14.5" r="1.4" fill="#FFFBEB"/>
+        <circle cx="20.5" cy="10" r="1" fill="#FFFBEB"/>
+      </svg>`;
     };
-    reader.readAsDataURL(file);
-  });
-}
+    const shardSvg = () => `<svg class="ico-shard" viewBox="0 0 32 26" fill="none" aria-hidden="true">
+      <polygon points="8,3 23,3 30,13 23,23 8,23 2,13" fill="#FBBF24" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="10,6 21,6 25,12 16,10 8,12" fill="#FEF08A"/>
+      <polygon points="7,15 15,13 22,20 10,20" fill="#F59E0B" opacity="0.65"/>
+    </svg>`;
 
-function extractJsonObject(text) {
-  const cleaned = text.replace(/```json|```/gi, "").trim();
-  try { return JSON.parse(cleaned); } catch {}
-  const m = cleaned.match(/\{[\s\S]*\}/);
-  if (m) return JSON.parse(m[0]);
-  throw new Error("JSONの抽出に失敗しました");
-}
+    const EXP = [
+      0,
+      54,71,108,128,164,202,244,274,315,345,
+      376,407,419,429,440,454,469,483,497,515,
+      537,558,579,600,622,643,665,686,708,729,
+      748,766,785,803,821,839,857,875,893,910,
+      928,945,963,980,997,1015,1032,1049,1066,1362,
+      1562,1747,1946,2195,2279,2404,2533,2666,2806,2865,
+      2922,2977,3029,3077,3095,3116,3144,3189,3255,0
+    ];
+    const SHARD = [0,14,18,22,27,30,34,39,44,48,50,52,55,58,61,64,67,70,74,78,82,86,90,95,100,105,111,117,123,130,136,143,151,159,167,176,185,194,204,214,225,236,248,260,273,286,300,315,330,346,362,380,399,419,440,462,485,509,534,560,588,617,648,680,714,750,787,826,867,910,955];
+    const KEY = 'pksl_exp_v2';
+    const pad = n => String(n).padStart(2,'0');
+    const nowLocal = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const fmtDt = d => `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const fmtDur = m => m<=0?'0分':[Math.floor(m/1440)?`${Math.floor(m/1440)}日`:'',Math.floor(m%1440/60)?`${Math.floor(m%1440/60)}時間`:'',m%60?`${m%60}分`:''].filter(Boolean).join('');
+    const fmtShard = n => n>=1e4?`${(n/1e4).toFixed(1)}万`:n.toLocaleString();
+    const fmtAxisShard = n => n>=1e6?`${(n/1e6).toFixed(n%1e6===0?0:1)}M`:n>=1e3?`${Math.round(n/1e3)}k`:String(Math.round(n));
+    const escHtml = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const defState = () => ({ pokemonName:'', table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null, sleepBase:200, sleepBonus:0, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',boostCap:0,napStart:nowLocal()}] });
 
-async function callGeminiOCR(apiKey, model, base64, mimeType, retries = 2) {
-  const candidates = [...new Set([model, ...appState.availableModels, ...MODEL_PRIORITY.slice(0, 2)])].filter(Boolean);
-  const prompt = `あなたはPokémon Sleepの睡眠リサーチ詳細画面のスクリーンショット解析器です。画像から以下を読み取りJSONのみ返してください。
-{"date":"YYYY-MM-DD","start":"HH:MM","end":"HH:MM","totalMinutes":0,"utoutoPct":0,"suyasuyaPct":0,"gussuriPct":0,"resultType":"うとうと|すやすや|ぐっすり|とくちょうなし"}`;
-  const body = { contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: base64 } }] }], generationConfig: { temperature: 0.1, responseMimeType: "application/json" } };
-  let lastErr;
-  for (const activeModel of candidates) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(activeModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    for (let a = 0; a <= retries; a++) {
-      try {
-        const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-        if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 180)}`);
-        const parsed = extractJsonObject((await res.json())?.candidates?.[0]?.content?.parts?.[0]?.text || "");
-        if (activeModel !== model) {
-          setModelSelectOptions(appState.availableModels.includes(activeModel) ? appState.availableModels : [activeModel, ...appState.availableModels], activeModel);
-          document.getElementById("modelDetectStatus").textContent = `自動切替: ${activeModel}`;
+    let state = defState(), dragHandle = null, chartDragging = false;
+    let lastChartInfo = null;
+    const baseNextExp = lv => lv >= 70 ? 0 : Math.round(EXP[lv] * state.table);
+    const curNextExp = () => state.nextExpOverride !== null && state.nextExpOverride !== '' ? Math.max(0, +state.nextExpOverride) : baseNextExp(state.startLv);
+    const rangeExp = (a,b) => {
+      if (a >= b) return 0;
+      let s = a === state.startLv ? curNextExp() : baseNextExp(a);
+      for (let i = a + 1; i < b; i++) s += baseNextExp(i);
+      return s;
+    };
+    const dailySleep = () => Math.max(1, (state.sleepBase + state.sleepBonus*28) * (state.nature===0.82?1.18:state.nature===1.22?0.82:1));
+    const fmtSleep = exp => {
+      if (exp <= 0) return '0日';
+      const rate = dailySleep();
+      const days = Math.floor(exp / rate);
+      const rem = Math.round(exp - rate * days);
+      const pct = Math.round((rem / rate) * 100);
+      return pct > 0 ? `${days}日+${pct}%(${rem.toLocaleString()})` : `${days}日`;
+    };
+    const napMin = exp => exp<=0?0:Math.ceil((exp*1440*100)/(600*(state.nature===0.82?118:100)));
+
+    function sim(a,b,boostType,boostCap){
+      const exp=rangeExp(a,b), mult=boostType==='mini'?4:5, nat=state.nature===0.82?1.18:state.nature===1.22?0.82:1;
+      let lv=a,rem=0,left=boostCap,bUsed=0,nUsed=0,bShards=0,nShards=0,bEndLv=a,g=0;
+      while(lv<b && g++<3e4){
+        const isB=left>0;
+        const sh=SHARD[lv]*(isB?mult:1);
+        if(isB){ bShards+=sh; bUsed++; left--; } else { nShards+=sh; nUsed++; }
+        rem+=Math.round((lv<25?35:lv<30?30:25)*nat*(isB?2:1));
+        while(lv<b){
+          const need = lv===state.startLv ? curNextExp() : baseNextExp(lv);
+          if(need<=0){ lv++; continue; }
+          if(rem>=need){ rem-=need; lv++; } else break;
         }
-        return parsed;
-      } catch (e) {
-        lastErr = e;
-        if (String(e.message).includes("HTTP 404")) break;
-        if (a < retries) await new Promise(r => setTimeout(r, 800 * (a + 1)));
+        if(isB) bEndLv = lv;
       }
+      return {exp,candy:bUsed+nUsed,bUsed,nUsed,shards:bShards+nShards,bShards,nShards,bEndLv,nEndLv:lv,sleep:Math.ceil(exp/dailySleep()),nap:napMin(exp)};
     }
-  }
-  throw lastErr;
-}
 
-function pctToMinutes(total, uPct, sPct, gPct) {
-  let u = Math.round(total * uPct / 100), s = Math.round(total * sPct / 100), g = Math.round(total * gPct / 100);
-  const diff = total - (u + s + g);
-  if (diff) { if (g >= s && g >= u) g = Math.max(0, g + diff); else if (s >= u) s = Math.max(0, s + diff); else u = Math.max(0, u + diff); }
-  return { u, s, g };
-}
-
-function autoCalcManualTotal() {
-  const s = timeToMin(document.getElementById("m_start").value), e = timeToMin(document.getElementById("m_end").value);
-  if (s == null || e == null) { appState.manualAutoTotal = 0; return; }
-  const diff = (e - s + 1440) % 1440;
-  appState.manualAutoTotal = diff > 0 ? diff : 1440;
-  calcManualMinutes();
-}
-
-function normalizeDeepSleepCap(item) {
-  const copy = { ...item };
-  const total = clampNonNegInt(copy.total), uMin = clampNonNegInt(copy.uMin), sMin = clampNonNegInt(copy.sMin), gMin = clampNonNegInt(copy.gMin);
-  if ((copy.gPct === 100 || (total > 0 && !uMin && !sMin && gMin >= total)) && total >= 360) {
-    const sm = timeToMin(copy.start);
-    if (sm != null) copy.end = minToTime(sm + 360);
-    Object.assign(copy, { total: 360, uMin: 0, sMin: 0, gMin: 360 });
-  }
-  return copy;
-}
-
-function normalizeAndDedupeRecords(list) {
-  const normalized = (Array.isArray(list) ? list : []).map(r => {
-    const o = r && typeof r === "object" ? r : {};
-    const uMin = clampNonNegInt(o.uMin), sMin = clampNonNegInt(o.sMin), gMin = clampNonNegInt(o.gMin);
-    return normalizeDeepSleepCap({
-      id: typeof o.id === "string" && /^[a-zA-Z0-9_-]{1,64}$/.test(o.id) ? o.id : makeId(),
-      date: sanitizeDate(o.date), start: sanitizeTime(o.start), end: sanitizeTime(o.end),
-      total: Math.max(1, clampNonNegInt(o.total) || (uMin + sMin + gMin)),
-      uMin, sMin, gMin, gPct: clampNonNegInt(o.gPct, 100),
-      resultType: ALLOWED_RESULT_TYPES.has(o.resultType) ? o.resultType : "とくちょうなし"
-    });
-  });
-  const deduped = [], keyToIdx = new Map();
-  for (const item of normalized) {
-    const key = (item.date || item.start || item.end) ? `${item.date}|${item.start}|${item.end}` : null;
-    if (key && keyToIdx.has(key)) deduped[keyToIdx.get(key)] = { ...item, id: deduped[keyToIdx.get(key)].id };
-    else { if (key) keyToIdx.set(key, deduped.length); deduped.push(item); }
-  }
-  deduped.sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.start || "").localeCompare(b.start || "") || (a.end || "").localeCompare(b.end || ""));
-  return deduped.slice(-MAX_RECORDS);
-}
-
-async function handleFiles(files) {
-  const apiKey = getActiveApiKey(), cropMode = document.getElementById("cropModeSelect").value;
-  if (!apiKey) { alert("先にGemini APIキーを入力・保存してください。"); return; }
-  await detectAvailableModels();
-  const model = document.getElementById("modelSelect").value;
-  let skipped = 0;
-  const imageFiles = files.filter(f => {
-    if (!f.type.startsWith("image/")) return false;
-    const sig = `${f.name}|${f.size}|${f.lastModified}`;
-    if (appState.seenFiles.has(sig)) { skipped++; return false; }
-    appState.seenFiles.add(sig); return true;
-  });
-  if (!imageFiles.length) { if (skipped) alert(`重複ファイル ${skipped} 件をスキップしました。`); return; }
-
-  const wrap = document.getElementById("scanProgressWrap"), bar = document.getElementById("scanProgressBar"), status = document.getElementById("scanStatus");
-  wrap.style.display = "block";
-  for (let i = 0; i < imageFiles.length; i++) {
-    const file = imageFiles[i];
-    status.textContent = `解析中 (${i + 1} / ${imageFiles.length}): ${file.name}`;
-    bar.style.width = `${Math.round((i / imageFiles.length) * 100)}%`;
-    try {
-      const { base64, mimeType } = await resizeImageToBase64(file, cropMode);
-      const p = await callGeminiOCR(apiKey, model, base64, mimeType);
-      const total = clampNonNegInt(p.totalMinutes), gPct = clampNonNegInt(p.gussuriPct, 100);
-      const mins = pctToMinutes(total, clampNonNegInt(p.utoutoPct, 100), clampNonNegInt(p.suyasuyaPct, 100), gPct);
-      appState.scanQueue.push(normalizeDeepSleepCap({
-        id: makeId(), fileName: file.name, ok: true, date: sanitizeDate(p.date), start: sanitizeTime(p.start), end: sanitizeTime(p.end),
-        total, gPct, uMin: mins.u, sMin: mins.s, gMin: mins.g, resultType: ALLOWED_RESULT_TYPES.has(p.resultType) ? p.resultType : "とくちょうなし"
-      }));
-    } catch (e) { appState.scanQueue.push({ id: makeId(), fileName: file.name, ok: false, error: e.message }); }
-    renderScanQueue();
-  }
-  bar.style.width = "100%";
-  status.textContent = `完了: ${imageFiles.length}枚処理${skipped ? `（重複${skipped}枚スキップ）` : ""}。`;
-}
-
-function renderScanQueue() {
-  document.getElementById("scanQueueActions").style.display = appState.scanQueue.length ? "flex" : "none";
-  document.getElementById("scanResults").innerHTML = appState.scanQueue.map((item, idx) => !item.ok
-    ? `<div class="scan-card" style="border-color:#fca5a5;background:#fef2f2;"><div class="row-actions" style="justify-content:space-between;"><span><span class="badge bg-danger">失敗</span> ${escapeHtml(item.fileName)}</span><button class="btn btn-danger btn-sm" onclick="removeScanItem(${idx})">削除</button></div><div class="note" style="color:#b91c1c;margin-top:0.25rem;">${escapeHtml(item.error)}</div></div>`
-    : `<div class="scan-card"><div class="row-actions" style="justify-content:space-between;margin-bottom:0.45rem;"><span><span class="badge bg-ok">読取成功</span> ${escapeHtml(item.fileName)}</span><div class="row-actions"><button class="btn btn-primary btn-sm" onclick="commitSingleScan(${idx})">この1件を登録</button><button class="btn btn-danger btn-sm" onclick="removeScanItem(${idx})">削除</button></div></div>
-      <div class="scan-grid">
-        <label>日付<input type="date" value="${escapeHtml(item.date)}" onchange="appState.scanQueue[${idx}].date=sanitizeDate(this.value)" /></label>
-        <label>就寝<input type="time" value="${escapeHtml(item.start)}" onchange="appState.scanQueue[${idx}].start=sanitizeTime(this.value)" /></label>
-        <label>起床<input type="time" value="${escapeHtml(item.end)}" onchange="appState.scanQueue[${idx}].end=sanitizeTime(this.value)" /></label>
-        <label>合計(分)<input type="number" value="${item.total}" onchange="appState.scanQueue[${idx}].total=clampNonNegInt(this.value)" /></label>
-        <label>うとうと(分)<input type="number" value="${item.uMin}" onchange="appState.scanQueue[${idx}].uMin=clampNonNegInt(this.value)" /></label>
-        <label>すやすや(分)<input type="number" value="${item.sMin}" onchange="appState.scanQueue[${idx}].sMin=clampNonNegInt(this.value)" /></label>
-        <label>ぐっすり(分)<input type="number" value="${item.gMin}" onchange="appState.scanQueue[${idx}].gMin=clampNonNegInt(this.value)" /></label>
-        <label>結果<select onchange="appState.scanQueue[${idx}].resultType=this.value">${["とくちょうなし","うとうと","すやすや","ぐっすり"].map(t => `<option value="${t}" ${item.resultType===t?"selected":""}>${t}</option>`).join("")}</select></label>
-      </div></div>`).join("");
-}
-
-const removeScanItem = idx => { appState.scanQueue.splice(idx, 1); renderScanQueue(); };
-function clearScanQueue() { appState.scanQueue = []; appState.seenFiles.clear(); renderScanQueue(); document.getElementById("scanProgressWrap").style.display = "none"; }
-const refreshAfterChange = () => { storageSet(localStorage, STORAGE_KEY, JSON.stringify(appState.records)); syncWeekFromLatestRecords(true); renderAll(); evaluateAll(); };
-function commitSingleScan(idx) { const item = appState.scanQueue[idx]; if (!item?.ok) return; pushRecord(item); appState.scanQueue.splice(idx, 1); renderScanQueue(); refreshAfterChange(); }
-function commitAllScanned() { appState.scanQueue.filter(i => i.ok).forEach(pushRecord); appState.scanQueue = appState.scanQueue.filter(i => !i.ok); renderScanQueue(); refreshAfterChange(); }
-
-function pushRecord(item) {
-  const uMin = clampNonNegInt(item.uMin), sMin = clampNonNegInt(item.sMin), gMin = clampNonNegInt(item.gMin);
-  appState.records = normalizeAndDedupeRecords([...appState.records, {
-    id: makeId(), date: sanitizeDate(item.date), start: sanitizeTime(item.start), end: sanitizeTime(item.end),
-    total: Math.max(1, clampNonNegInt(item.total) || (uMin + sMin + gMin)), uMin, sMin, gMin, gPct: clampNonNegInt(item.gPct, 100),
-    resultType: ALLOWED_RESULT_TYPES.has(item.resultType) ? item.resultType : "とくちょうなし"
-  }]);
-}
-
-function calcManualMinutes() {
-  const vals = ["m_u_pct","m_s_pct","m_g_pct"].map(id => document.getElementById(id).value);
-  if (appState.manualAutoTotal <= 0 || vals.every(v => v === "")) return;
-  const m = pctToMinutes(appState.manualAutoTotal, ...vals.map(v => clampNonNegInt(v, 100)));
-  ["m_u_min","m_s_min","m_g_min"].forEach((id, i) => { document.getElementById(id).value = [m.u, m.s, m.g][i]; });
-}
-
-function clearManualForm() {
-  ["m_date","m_start","m_end","m_u_pct","m_s_pct","m_g_pct","m_u_min","m_s_min","m_g_min"].forEach(id => document.getElementById(id).value = "");
-  appState.manualAutoTotal = 0; document.getElementById("m_result").value = "とくちょうなし";
-}
-
-function addManualRecord() {
-  const uMin = clampNonNegInt(document.getElementById("m_u_min").value), sMin = clampNonNegInt(document.getElementById("m_s_min").value), gMin = clampNonNegInt(document.getElementById("m_g_min").value);
-  const total = appState.manualAutoTotal > 0 ? appState.manualAutoTotal : (uMin + sMin + gMin);
-  if (total <= 0) { alert("就寝・起床時刻または各タイプの分数を入力してください。"); return; }
-  pushRecord({ date: document.getElementById("m_date").value, start: document.getElementById("m_start").value, end: document.getElementById("m_end").value, total, uMin, sMin, gMin, gPct: document.getElementById("m_g_pct").value, resultType: document.getElementById("m_result").value });
-  refreshAfterChange();
-}
-
-function deleteRecord(id) { appState.records = appState.records.filter(r => r.id !== id); refreshAfterChange(); }
-function clearAllRecords() { if (!confirm("保存済みの全データを削除しますか？")) return; appState.records = []; storageSet(localStorage, STORAGE_KEY, "[]"); syncWeekFromLatestRecords(true); renderAll(); evaluateAll(); }
-
-function exportJSON() {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(appState.records, null, 2)], { type: "application/json" }));
-  Object.assign(document.createElement("a"), { href: url, download: "sleep_records_29.json" }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function importJSON(e) {
-  const file = e.target.files?.[0]; if (!file) return;
-  const reader = new FileReader();
-  reader.onload = ev => {
-    try { const data = JSON.parse(ev.target.result); if (!Array.isArray(data)) throw new Error("配列形式ではありません"); appState.records = normalizeAndDedupeRecords(data); refreshAfterChange(); }
-    catch (err) { alert("読み込みエラー: " + err.message); }
-  };
-  reader.readAsText(file); e.target.value = "";
-}
-
-function getBorderRatio(typeKey) {
-  const vals = appState.records.filter(r => r[typeKey + "Min"] > 0 && r.total > 0).map(r => ratio(r[typeKey + "Min"], r.total)).sort((a, b) => b - a);
-  return vals.length === 0 ? null : vals.length < 10 ? 0 : vals[9];
-}
-
-function renderAll() {
-  document.getElementById("recordCount").textContent = appState.records.length;
-  const clsMap = { "うとうと": "bg-utouto", "すやすや": "bg-suyasuya", "ぐっすり": "bg-gussuri" };
-  document.getElementById("recordsTbody").innerHTML = appState.records.slice().reverse().map(r => `<tr>
-    <td>${escapeHtml(r.date || "-")}</td><td>${escapeHtml(r.start || "--:--")}〜${escapeHtml(r.end || "--:--")}</td><td>${r.total}分</td>
-    ${["uMin","sMin","gMin"].map(k => `<td>${r[k]}分<br><span class="note">${ratio(r[k], r.total).toFixed(2)}%</span></td>`).join("")}
-    <td><span class="badge ${clsMap[r.resultType] || "bg-tokucho"}">${escapeHtml(r.resultType)}</span></td>
-    <td><button class="btn btn-danger btn-sm" onclick="deleteRecord(decodeURIComponent('${encodeURIComponent(r.id)}'))">削除</button></td>
-  </tr>`).join("");
-
-  document.getElementById("borderSummary").innerHTML = TYPES.map(t => {
-    const b = getBorderRatio(t.key);
-    return `<span class="badge ${t.cls}">${t.name} 10位ボーダー: ${escapeHtml(b === null ? "データなし" : b === 0 ? "0分超で候補" : `${b.toFixed(2)}%以上`)}</span>`;
-  }).join("");
-
-  document.getElementById("rankGrid").innerHTML = TYPES.map(t => {
-    const border = getBorderRatio(t.key);
-    const sorted = appState.records.map(r => ({ date: r.date || "-", min: r[t.key + "Min"], total: r.total, pct: ratio(r[t.key + "Min"], r.total) })).sort((a, b) => b.pct - a.pct);
-    const rows = sorted.slice(0, 12).map((item, idx) => {
-      const isBorder = item.min > 0 && border > 0 && Math.abs(item.pct - border) < 1e-6;
-      return `<tr class="${isBorder ? "border-row" : ""}"><td>${item.min === 0 ? "候補外" : `${idx + 1}位`}</td><td>${escapeHtml(item.date)}</td><td>${item.min} / ${item.total}分</td><td>${item.pct.toFixed(2)}%</td></tr>`;
-    }).join("") || `<tr><td colspan="4" class="note">データがありません</td></tr>`;
-    return `<div><h3><span class="badge ${t.cls}">${t.name}</span> 上位ランキング</h3><table><thead><tr><th>順位</th><th>日付</th><th>分数</th><th>割合</th></tr></thead><tbody>${rows}</tbody></table></div>`;
-  }).join("");
-  updateSimulator();
-}
-
-function updateSimulator() {
-  const score = Math.min(100, Math.max(1, Number(document.getElementById("simScore").value) || 100));
-  const totalMin = Math.round(score * 5.1);
-  document.getElementById("simTotalMin").value = totalMin;
-  applySimTotal(totalMin);
-}
-function onSimTotalMinChange() {
-  const totalMin = Math.max(1, Number(document.getElementById("simTotalMin").value) || 510);
-  document.getElementById("simScore").value = Math.min(100, Math.max(1, Math.round(totalMin / 5.1)));
-  applySimTotal(totalMin);
-}
-function applySimTotal(totalMin) {
-  syncSliderMax(totalMin);
-  document.getElementById("simThresholdBox").innerHTML = `<table><thead><tr><th>タイプ</th><th>候補入りボーダー割合</th><th>必要最低分数</th></tr></thead><tbody>${TYPES.map(t => {
-    const b = getBorderRatio(t.key);
-    return `<tr><td><span class="badge ${t.cls}">${t.name}</span></td><td>${(b === null || b === 0) ? "0%超" : `${b.toFixed(2)}%以上`}</td><td>${(b === null || b === 0) ? "1分以上" : `${Math.max(1, Math.ceil((b / 100) * totalMin - 1e-9))}分以上`}（合計${totalMin}分中）</td></tr>`;
-  }).join("")}</tbody></table>`;
-  evaluateSimSliders(totalMin);
-}
-
-function clampAndReduceExcess(vals, totalMin, priorityOrder) {
-  let excess = vals.u + vals.s + vals.g - totalMin;
-  for (const k of priorityOrder) {
-    if (excess <= 0) break;
-    const dec = Math.min(vals[k], excess);
-    vals[k] -= dec; excess -= dec;
-  }
-  return excess;
-}
-
-function syncSliderMax(totalMin) {
-  const vals = Object.fromEntries(TYPES.map(t => { const el = document.getElementById("sl_" + t.key); el.max = totalMin; return [t.key, Math.min(totalMin, Math.max(0, +el.value || 0))]; }));
-  clampAndReduceExcess(vals, totalMin, ["g","s","u"]);
-  TYPES.forEach(t => { document.getElementById("sl_" + t.key).value = vals[t.key]; document.getElementById("num_" + t.key).value = vals[t.key]; });
-}
-
-function stepSlider(key, delta, strictTotalCap = false) {
-  const totalMin = Math.max(1, Number(document.getElementById("simTotalMin").value) || 510);
-  const el = document.getElementById("sl_" + key);
-  const cur = Math.max(0, +el.value || 0);
-  const next = Math.min(totalMin, Math.max(0, cur + delta));
-  if (next === cur) return false;
-  if (strictTotalCap && delta > 0) {
-    const sum = TYPES.reduce((acc, t) => acc + Math.max(0, +document.getElementById("sl_" + t.key).value || 0), 0);
-    if (sum + (next - cur) > totalMin) return false;
-  }
-  el.value = next; document.getElementById("num_" + key).value = next;
-  onSliderInput(key);
-  return true;
-}
-
-function onManualMinInput(changedKey) {
-  const totalMin = Math.max(1, Number(document.getElementById("simTotalMin").value) || 510);
-  const vals = Object.fromEntries(TYPES.map(t => [t.key, Math.max(0, Math.round(+document.getElementById("num_" + t.key).value || 0))]));
-  const rem = clampAndReduceExcess(vals, totalMin, TYPES.map(t => t.key).filter(k => k !== changedKey).sort((a, b) => vals[b] - vals[a]));
-  if (rem > 0) vals[changedKey] = Math.max(0, vals[changedKey] - rem);
-  TYPES.forEach(t => { document.getElementById("sl_" + t.key).value = vals[t.key]; document.getElementById("num_" + t.key).value = vals[t.key]; });
-  evaluateSimSliders(totalMin);
-}
-
-function onSliderInput(changedKey) {
-  const totalMin = Math.max(1, Number(document.getElementById("simTotalMin").value) || 510);
-  const vals = Object.fromEntries(TYPES.map(t => [t.key, Math.min(totalMin, Math.max(0, +document.getElementById("sl_" + t.key).value || 0))]));
-  const rem = clampAndReduceExcess(vals, totalMin, TYPES.map(t => t.key).filter(k => k !== changedKey).sort((a, b) => vals[b] - vals[a]));
-  if (rem > 0) vals[changedKey] = Math.max(0, vals[changedKey] - rem);
-  TYPES.forEach(t => { document.getElementById("sl_" + t.key).value = vals[t.key]; document.getElementById("num_" + t.key).value = vals[t.key]; });
-  evaluateSimSliders(totalMin);
-}
-
-function evaluateSimSliders(totalMin) {
-  const v = Object.fromEntries(TYPES.map(t => [t.key, +document.getElementById("sl_" + t.key).value]));
-  const sum = v.u + v.s + v.g, base = sum > 0 ? sum : totalMin;
-  TYPES.forEach(t => {
-    document.getElementById("num_" + t.key).value = v[t.key];
-    document.getElementById("lbl_" + t.key).textContent = `(${ratio(v[t.key], base).toFixed(2)}%)`;
-  });
-  document.getElementById("simSumNote").textContent = `合計: ${sum} / ${totalMin}分`;
-  const candidates = TYPES.filter(t => { const b = getBorderRatio(t.key); return v[t.key] > 0 && (b === null || b === 0 || ratio(v[t.key], base) + 1e-9 >= b); }).map(t => t.name);
-  const verdict = !candidates.length ? "とくちょうなし" : candidates.length === 1 ? `${candidates[0]}（確定）` : `${candidates.join(" / ")} から均等ランダム抽選`;
-  document.getElementById("simResult").innerHTML = `<div class="note">候補数: ${candidates.length}個</div><div style="font-size:1.15rem;font-weight:800;color:var(--primary);margin-top:0.2rem;">判定: ${escapeHtml(verdict)}</div>`;
-}
-
-const focusNext = (cur, id) => { if (cur.value) document.getElementById(id).focus(); };
-function getMondayStr(dateStr) {
-  const [y, m, d] = dateStr.split("-").map(Number), dt = new Date(Date.UTC(y, m - 1, d));
-  if (isNaN(dt)) return null;
-  dt.setUTCDate(dt.getUTCDate() + (dt.getUTCDay() === 0 ? -6 : 1 - dt.getUTCDay()));
-  return dt.toISOString().slice(0, 10);
-}
-const addDaysStr = (dateStr, days) => { const [y, m, d] = dateStr.split("-").map(Number), dt = new Date(Date.UTC(y, m - 1, d + days)); return dt.toISOString().slice(0, 10); };
-
-function syncWeekFromLatestRecords(persist) {
-  const valid = appState.records.filter(r => r.date && r.start && r.end);
-  const labelEl = document.getElementById("weekRangeLabel");
-  if (!valid.length) {
-    weekdays.forEach(d => ["s1","w1","s2","w2"].forEach(k => document.getElementById(`${d}_${k}`).value = ""));
-    if (persist) storageRemove(localStorage, WEEK_KEY);
-    if (labelEl) labelEl.textContent = "対象週: データなし";
-    return;
-  }
-  const mondayStr = getMondayStr(valid.map(r => r.date).sort().at(-1)), sundayStr = addDaysStr(mondayStr, 6);
-  const weekRecs = valid.filter(r => r.date >= mondayStr && r.date <= sundayStr);
-  const byDay = Object.fromEntries(weekdays.map(d => [d, []]));
-  weekRecs.forEach(r => { const [y, m, d] = r.date.split("-").map(Number); const dt = new Date(Date.UTC(y, m - 1, d)); byDay[weekdays[dt.getUTCDay() === 0 ? 6 : dt.getUTCDay() - 1]].push(normalizeDeepSleepCap(r)); });
-  const data = { weekStart: mondayStr, days: {} };
-  weekdays.forEach(d => {
-    const list = byDay[d].slice(0, 2);
-    data.days[d] = { s1: list[0]?.start || "", w1: list[0]?.end || "", s2: list[1]?.start || "", w2: list[1]?.end || "" };
-    ["s1","w1","s2","w2"].forEach(k => document.getElementById(`${d}_${k}`).value = data.days[d][k]);
-  });
-  if (persist) storageSet(localStorage, WEEK_KEY, JSON.stringify(data));
-  if (labelEl) labelEl.textContent = `対象週: ${mondayStr}（月）〜 ${sundayStr}（日） / ${weekRecs.length}件反映`;
-}
-
-function buildWeekUI() {
-  document.getElementById("daysContainer").innerHTML = weekdays.map((day, i) => `
-    <div class="day-block">
-      <div class="day-title">${dayLabels[i]}曜日</div>
-      <div class="table-grid" style="font-weight:700;color:#64748b;"><div>就寝</div><div></div><div>起床</div><div>点数</div><div>合計</div><div>MST</div></div>
-      <div class="table-grid"><div><input type="time" id="${day}_s1" oninput="focusNext(this,'${day}_w1');evaluateAll();saveWeekSchedule();"></div><div>〜</div><div><input type="time" id="${day}_w1" oninput="evaluateAll();saveWeekSchedule();"></div><div id="${day}_score1">--点</div><div></div><div></div></div>
-      <div class="table-grid"><div></div><div></div><div></div><div></div><div id="${day}_total" style="font-weight:700;">--h--m</div><div id="${day}_mst" style="font-weight:700;">--:--</div></div>
-      <div class="table-grid"><div><input type="time" id="${day}_s2" oninput="focusNext(this,'${day}_w2');evaluateAll();saveWeekSchedule();"></div><div>〜</div><div><input type="time" id="${day}_w2" oninput="evaluateAll();saveWeekSchedule();"></div><div id="${day}_score2">--点</div><div></div><div></div></div>
-    </div>`).join("");
-}
-
-function saveWeekSchedule() {
-  const valid = appState.records.filter(r => r.date);
-  const mondayStr = valid.length ? getMondayStr(valid.map(r => r.date).sort().at(-1)) : null;
-  if (!mondayStr) return;
-  const days = Object.fromEntries(weekdays.map(d => [d, Object.fromEntries(["s1","w1","s2","w2"].map(k => [k, document.getElementById(`${d}_${k}`).value]))]));
-  storageSet(localStorage, WEEK_KEY, JSON.stringify({ weekStart: mondayStr, days }));
-}
-
-function clearWeekSchedule() {
-  weekdays.forEach(day => {
-    ["s1","w1","s2","w2"].forEach(t => document.getElementById(`${day}_${t}`).value = "");
-    ["_total","_mst","_score1","_score2"].forEach((s, i) => document.getElementById(day + s).innerText = ["--h--m","--:--","--点","--点"][i]);
-  });
-  document.getElementById("weeklyStats").innerText = ""; document.getElementById("starRatings").innerHTML = "";
-  storageRemove(localStorage, WEEK_KEY); drawRhythmChart([]);
-}
-
-function suggestSleepTime() {
-  const start = timeToMin(document.getElementById("plannedStart").value), duration = parseInt(document.getElementById("desiredDuration").value, 10), targetMST = timeToMin(document.getElementById("targetMST").value);
-  const res = document.getElementById("suggestionResult"); res.innerHTML = "";
-  if (start == null || isNaN(duration) || targetMST == null) { res.innerText = "入力が不完全です。"; return; }
-  const candidates = [];
-  for (let i = 0; i <= 300; i += 5) {
-    const s = (start + i) % 1440;
-    for (let d = duration; d >= 30; d -= 5) {
-      const mst = (s + d / 2) % 1440, diff = Math.min(Math.abs(mst - targetMST), 1440 - Math.abs(mst - targetMST));
-      if (diff <= 30) { candidates.push({ s, e: (s + d) % 1440, d, mst, offset: i }); break; }
+    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.goalLv=Math.max(1,v-1);} render(); }
+    function setNextExpOverride(v){ state.nextExpOverride = v === '' ? null : Math.max(0, +v || 0); render(); }
+    function syncParams(){ state.sleepBase=+document.getElementById('sleep-base').value||0; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
+    function resetState(){ state=defState(); render(); }
+    function curSeg(){ return state.segs.find(s=>s.id===state.selId)||state.segs[0]; }
+    function setSegEndLv(v){ const s=curSeg(), i=state.segs.indexOf(s), prev=i?state.segs[i-1].endLv:state.startLv; if(i===state.segs.length-1)return setLv('goal',v); s.endLv=Math.max(prev+1,Math.min(state.goalLv-1,v)); render(); }
+    function setSegBoostType(t){ curSeg().boostType=t; render(); }
+    function segBounds(s){ const i=state.segs.indexOf(s); return [i?state.segs[i-1].endLv:state.startLv, s.endLv]; }
+    function setBoostCandyFromInput(v){
+      const s=curSeg(), [sp,ep]=segBounds(s);
+      const maxBoost = sim(sp, ep, s.boostType||'mini', 1e9).bUsed;
+      s.boostCap = Math.max(0, Math.min(maxBoost, Math.floor(+v || 0)));
+      render();
     }
-  }
-  if (!candidates.length) { res.innerText = "適した時間帯が見つかりません。"; return; }
-  candidates.sort((a, b) => a.offset - b.offset || b.d - a.d).slice(0, 3).forEach(c => {
-    const div = document.createElement("div"); div.textContent = `${minToTime(c.s)}〜${minToTime(c.e)} (${c.d}分 MST:${minToTime(c.mst)})`; res.appendChild(div);
-  });
-}
+    function setNormalCandyFromInput(v){
+      const s=curSeg(), [sp,ep]=segBounds(s);
+      const boostType = s.boostType || 'mini';
+      const maxBoost = sim(sp, ep, boostType, 1e9).bUsed;
+      const targetNormal = Math.max(0, Math.floor(+v || 0));
+      let best = 0, bestDiff = Infinity;
+      for (let b = 0; b <= maxBoost; b++) {
+        const n = sim(sp, ep, boostType, b).nUsed;
+        const diff = Math.abs(n - targetNormal);
+        if (diff <= bestDiff) { bestDiff = diff; best = b; }
+      }
+      s.boostCap = best;
+      render();
+    }
+    function setNapStart(v){ curSeg().napStart=v; render(); }
+    function addSegment(){
+      const last = state.segs[state.segs.length-1];
+      const prev = state.segs.length>1 ? state.segs[state.segs.length-2].endLv : state.startLv;
+      const mid = Math.floor((prev + last.endLv)/2);
+      const id = Date.now() + Math.floor(Math.random()*1000);
+      if (mid > prev && mid < last.endLv) {
+        state.segs.splice(state.segs.length-1, 0, {id, endLv:mid, method:'candy', boostType:'mini', boostCap:0, napStart:nowLocal()});
+      } else {
+        state.goalLv = Math.min(70, last.endLv + 5);
+        last.endLv = Math.min(69, last.endLv);
+        state.segs.push({id, endLv:state.goalLv, method:'candy', boostType:'mini', boostCap:0, napStart:nowLocal()});
+      }
+      state.selId = id;
+      render();
+    }
+    function deleteSegment(){
+      if (state.segs.length <= 1) return;
+      const i = state.segs.indexOf(curSeg());
+      state.segs.splice(i, 1);
+      state.segs[state.segs.length-1].endLv = state.goalLv;
+      state.selId = state.segs[Math.max(0, i-1)].id;
+      render();
+    }
 
-const starSVG = count => `<span class="star-group">${[1,2,3].map(i => `<svg width="24" height="24" viewBox="0 0 24 24" fill="${i <= count ? "#FCD34D" : "#cbd5e1"}"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14 2 9.27l7.1-1.01L12 2z"/></svg>`).join("")}</span>`;
+    function applyIcons(){
+      document.querySelectorAll('.candy-ico-boost').forEach(el => el.innerHTML = candySvg('boost'));
+      document.querySelectorAll('.candy-ico-normal').forEach(el => el.innerHTML = candySvg('normal'));
+      document.querySelectorAll('.shard-ico').forEach(el => el.innerHTML = shardSvg());
+    }
 
-function drawRhythmChart(dayEntries) {
-  const canvas = document.getElementById("rhythmChart"), ctx = canvas.getContext("2d");
-  const W = 760, H = 360, dpr = Math.max(1, window.devicePixelRatio || 1);
-  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-  const padL = 62, padR = 20, padT = 44, padB = 20, plotW = W - padL - padR, plotH = H - padT - padB, colW = plotW / 7;
-  const toY = min => padT + (((min - 960 + 1440) % 1440) / 1440) * plotH;
+    function drawCandyChart(sp, ep, seg){
+      const boostType = seg.boostType || 'mini';
+      const maxBoost = sim(sp, ep, boostType, 1e9).bUsed;
+      const curCap = Math.max(0, Math.min(maxBoost, seg.boostCap || 0));
+      seg.boostCap = curCap;
 
-  ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "right"; ctx.textBaseline = "middle";
-  for (let h = 16; h <= 40; h += 2) {
-    const y = padT + ((h - 16) / 24) * plotH;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    ctx.fillText(`${(h % 24).toString().padStart(2,"0")}:00`, padL - 8, y);
-  }
-  ctx.textAlign = "center";
-  dayLabels.forEach((lbl, i) => ctx.fillText(lbl, padL + colW * (i + 0.5), padT - 20));
+      const cur = sim(sp, ep, boostType, curCap);
+      document.getElementById('bt-mini').className = `px-2.5 py-1 rounded-md ${boostType==='mini'?'bg-[#2d8cff] text-white':'text-[#6b7280]'}`;
+      document.getElementById('bt-full').className = `px-2.5 py-1 rounded-md ${boostType==='full'?'bg-[#2d8cff] text-white':'text-[#6b7280]'}`;
+      document.getElementById('opt-exp').textContent = cur.exp.toLocaleString();
+      const bInp = document.getElementById('opt-b-candy-input');
+      const nInp = document.getElementById('opt-n-candy-input');
+      if (document.activeElement !== bInp) bInp.value = cur.bUsed;
+      if (document.activeElement !== nInp) nInp.value = cur.nUsed;
+      document.getElementById('opt-b-shard').textContent = cur.bShards.toLocaleString();
+      document.getElementById('opt-b-lv').textContent = cur.bUsed > 0 ? cur.bEndLv : sp;
+      document.getElementById('opt-n-shard').textContent = cur.nShards.toLocaleString();
+      document.getElementById('opt-n-lv').textContent = cur.nEndLv;
+      document.getElementById('opt-tot-shard').textContent = cur.shards.toLocaleString();
 
-  dayEntries.forEach(entry => {
-    const x = padL + colW * entry.dayIndex + colW * 0.2, bw = colW * 0.6;
-    ctx.fillStyle = "#FCD34D";
-    entry.segments.forEach(seg => {
-      const y1 = toY(seg.start), y2 = toY(seg.end);
-      if (y2 >= y1) ctx.fillRect(x, y1, bw, Math.max(4, y2 - y1));
-      else { ctx.fillRect(x, y1, bw, Math.max(4, padT + plotH - y1)); ctx.fillRect(x, padT, bw, Math.max(4, y2 - padT)); }
-    });
-    if (entry.mst != null) { const my = toY(entry.mst); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x - 2, my); ctx.lineTo(x + bw + 2, my); ctx.stroke(); }
-  });
-}
+      const canvas = document.getElementById('candy-canvas');
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
 
-function evaluateAll() {
-  const totals = [], msts = [], dayEntries = [];
-  weekdays.forEach((day, i) => {
-    const s1 = timeToMin(document.getElementById(`${day}_s1`).value), w1 = timeToMin(document.getElementById(`${day}_w1`).value);
-    const s2 = timeToMin(document.getElementById(`${day}_s2`).value), w2 = timeToMin(document.getElementById(`${day}_w2`).value);
-    const d1 = s1 != null && w1 != null ? (w1 - s1 + 1440) % 1440 : 0, d2 = s2 != null && w2 != null ? (w2 - s2 + 1440) % 1440 : 0;
-    const total = d1 + d2, mst = d1 >= d2 && d1 > 0 ? (s1 + d1 / 2) % 1440 : d2 > 0 ? (s2 + d2 / 2) % 1440 : null;
-    const score1 = d1 > 0 ? Math.min(100, Math.round(d1 / 5.1)) : 0, score2 = d2 > 0 ? Math.min(100 - score1, Math.round(d2 / 5.1)) : 0;
-    document.getElementById(`${day}_total`).innerText = total > 0 ? `${Math.floor(total/60)}h${total%60}m` : "--h--m";
-    document.getElementById(`${day}_mst`).innerText = mst != null ? minToTime(mst) : "--:--";
-    document.getElementById(`${day}_score1`).innerText = d1 > 0 ? `${score1}点` : "--点";
-    document.getElementById(`${day}_score2`).innerText = d2 > 0 ? `${score2}点` : "--点";
-    dayEntries.push({ dayIndex: i, segments: [...(d1 > 0 ? [{ start: s1, end: w1 }] : []), ...(d2 > 0 ? [{ start: s2, end: w2 }] : [])], mst });
-    if (total > 0 && mst != null) { totals.push(total); msts.push(mst); }
-  });
-  drawRhythmChart(dayEntries);
-  if (totals.length >= 3) {
-    const diffT = Math.max(...totals) - Math.min(...totals), diffM = Math.max(...msts) - Math.min(...msts);
-    document.getElementById("weeklyStats").innerText = `睡眠時間差: ${(diffT/60).toFixed(1)}h (${diffT}分) / MST差: ${(diffM/60).toFixed(1)}h (${diffM}分)`;
-    document.getElementById("starRatings").innerHTML = `<span>合計時間: ${starSVG(diffT <= 150 ? 3 : diffT <= 180 ? 2 : 1)}</span><span>MST: ${starSVG(diffM <= 120 ? 3 : diffM <= 150 ? 2 : diffM <= 180 ? 1 : 0)}</span>`;
-  } else { document.getElementById("weeklyStats").innerText = ""; document.getElementById("starRatings").innerHTML = ""; }
-}
+      const W = rect.width, H = rect.height;
+      const padL = 44, padR = 40, padT = 12, padB = 26;
+      const cw = W - padL - padR, ch = H - padT - padB;
 
-window.addEventListener("resize", () => { evaluateAll(); updateDockThumb(); });
-init();
-</script>
-</body>
-</html>
+      ctx.fillStyle = '#2b7de9';
+      ctx.fillRect(0, 0, W, H);
+
+      const steps = 40;
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const b = Math.round(maxBoost * i / steps);
+        const r = sim(sp, ep, boostType, b);
+        pts.push({ b, candy: r.candy, shard: r.shards });
+      }
+      const minC = pts[pts.length-1].candy, maxC = pts[0].candy;
+      const minS = pts[0].shard, maxS = pts[pts.length-1].shard;
+      const cSpan = Math.max(1, maxC - minC), sSpan = Math.max(1, maxS - minS);
+
+      const xOf = b => padL + (maxBoost > 0 ? (b / maxBoost) * cw : 0);
+      const yOfC = c => padT + ch - ((c - minC) / cSpan) * ch;
+      const yOfS = s => padT + ch - ((s - minS) / sSpan) * ch;
+
+      lastChartInfo = { padL, cw, maxBoost };
+
+      ctx.font = '10px sans-serif';
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      for (let i = 0; i <= 4; i++) {
+        const x = padL + (cw * i) / 4;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(Math.round((maxBoost * i) / 4).toLocaleString(), x, padT + ch + 16);
+
+        const y = padT + (ch * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillText(Math.round(maxC - (cSpan * i) / 4).toLocaleString(), padL - 6, y + 3);
+        ctx.textAlign = 'left';
+        ctx.fillText(fmtAxisShard(maxS - (sSpan * i) / 4), padL + cw + 6, y + 3);
+      }
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = xOf(p.b), y = yOfC(p.candy);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffcc29';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = xOf(p.b), y = yOfS(p.shard);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      const cx = xOf(curCap);
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ch); ctx.stroke();
+
+      ctx.fillStyle = '#67e8f9';
+      ctx.beginPath(); ctx.arc(cx, yOfC(cur.candy), 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1971d8'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.fillStyle = '#ffcc29';
+      ctx.beginPath(); ctx.arc(cx, yOfS(cur.shards), 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e63c4'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
+
+    function render(){
+      if (!state.segs.length) state.segs = defState().segs;
+      state.segs[state.segs.length-1].endLv=state.goalLv;
+      document.querySelectorAll('#table-btns button').forEach(b=>b.className=`py-2 rounded-xl border-2 font-bold ${+b.dataset.table===state.table?'border-[#2d8cff] bg-[#fff6d6] text-[#1e3a5f]':'border-[#e1e8f2] bg-white text-[#1f2937]'} flex flex-col items-center`);
+      document.querySelectorAll('#nature-btns button').forEach(b=>b.className=`w-full py-1.5 rounded-xl border-2 font-bold ${+b.dataset.nature===state.nature?'border-[#2d8cff] bg-[#e8f3ff] text-[#1971d8]':'border-[#e1e8f2] bg-white text-[#1f2937]'}`);
+      document.querySelectorAll('#tab-btns button').forEach(b=>b.className=`py-2 rounded-full font-bold ${b.dataset.tab===state.tab?'bg-[#2d8cff] text-white shadow-sm':'text-[#1e3a5f]'}`);
+      ['plan','cost'].forEach(t=>document.getElementById('pane-'+t).classList.toggle('hidden',t!==state.tab));
+
+      document.getElementById('sleep-base').value=state.sleepBase; document.getElementById('sleep-bonus').value=state.sleepBonus;
+      document.getElementById('sleep-rate-text').textContent=`睡眠: ${Math.round(dailySleep())} EXP/日`;
+
+      document.getElementById('start-lv').value=state.startLv; document.getElementById('goal-lv').value=state.goalLv;
+      document.getElementById('next-exp-input').value=curNextExp();
+      const exp=rangeExp(state.startLv,state.goalLv); document.getElementById('req-exp').textContent=exp.toLocaleString();
+      const sP=(state.startLv-1)/69*100, gP=(state.goalLv-1)/69*100;
+      document.getElementById('lv-bar').style.cssText=`left:${sP}%;width:${Math.max(0,gP-sP)}%`;
+      document.getElementById('m-start').style.left=sP+'%'; document.getElementById('l-start').textContent=`${state.startLv}`;
+      document.getElementById('m-goal').style.left=gP+'%'; document.getElementById('l-goal').textContent=`${state.goalLv}`;
+
+      let prev=state.startLv, tot={c:0,s:0,slExp:0,n:0}, cards='';
+      state.segs.forEach((seg,i)=>{
+        const r=sim(prev,seg.endLv,seg.boostType||'mini',seg.boostCap||0);
+        seg.method==='candy'?(tot.c+=r.candy,tot.s+=r.shards):seg.method==='sleep'?(tot.slExp+=r.exp):(tot.n+=r.nap);
+        cards+=`<div onclick="state.selId=${seg.id};render()" class="w-32 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-[#2d8cff] bg-[#fff6d6]':'border-[#e1e8f2] bg-[#f8fbff]'}"><div class="font-extrabold text-[#1e3a5f]">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-[#6b7280] mt-1 flex items-center gap-1 flex-wrap">${seg.method==='candy'?`${candySvg('normal')}${r.candy} ${shardSvg()}${fmtShard(r.shards)}`:seg.method==='sleep'?fmtSleep(r.exp):fmtDur(r.nap)}</div></div>`;
+        prev=seg.endLv;
+      });
+      document.getElementById('seg-cards').innerHTML=cards;
+      document.getElementById('plan-sum').innerHTML=`<span class="inline-flex items-center gap-1">${candySvg('normal')}${tot.c.toLocaleString()}個</span><span class="inline-flex items-center gap-1">${shardSvg()}${fmtShard(tot.s)}</span><span>睡眠 ${fmtSleep(tot.slExp)}</span><span>おひるね ${fmtDur(tot.n)}</span>`;
+
+      const s=curSeg(), si=state.segs.indexOf(s), sp=si?state.segs[si-1].endLv:state.startLv, sr=sim(sp,s.endLv,s.boostType||'mini',s.boostCap||0);
+      document.getElementById('edit-title').textContent=`区間${si+1} (Lv${sp}→${s.endLv})`; document.getElementById('edit-exp').textContent=`${sr.exp.toLocaleString()} EXP`;
+      document.getElementById('del-seg-btn').classList.toggle('hidden',state.segs.length<=1);
+      document.getElementById('seg-end-lv').value=s.endLv;
+      document.querySelectorAll('#method-btns button').forEach(b=>b.className=`py-1.5 rounded-lg border-2 font-bold ${b.dataset.m===s.method?'border-[#2d8cff] bg-[#e8f3ff] text-[#1971d8]':'border-[#e1e8f2] bg-white text-[#1f2937]'}`);
+
+      applyIcons();
+
+      const optBox = document.getElementById('candy-opt-box');
+      optBox.classList.toggle('hidden', s.method !== 'candy');
+      if (s.method === 'candy' && state.tab === 'plan') {
+        requestAnimationFrame(() => drawCandyChart(sp, s.endLv, s));
+      }
+
+      const nb=document.getElementById('nap-box'); nb.classList.toggle('hidden',s.method!=='nap');
+      if(s.method==='nap'){
+        document.getElementById('nap-start').value=s.napStart||nowLocal();
+        const sd=new Date(s.napStart||nowLocal()), pd=new Date(sd.getTime()+sr.nap*6e4);
+        document.getElementById('nap-pickup').textContent=fmtDt(pd);
+        document.getElementById('nap-badge').textContent=`${fmtDur(sr.nap)}後`;
+      }
+
+      const cap=state.miniDaily*state.miniDays;
+      document.getElementById('mini-daily').value=state.miniDaily; document.getElementById('mini-days').value=state.miniDays;
+      document.getElementById('mini-cap-label').textContent=`上限 ${cap.toLocaleString()}個`;
+      const nR=sim(state.startLv,state.goalLv,'mini',0), mR=sim(state.startLv,state.goalLv,'mini',cap), fR=sim(state.startLv,state.goalLv,'full',1e9);
+      document.getElementById('cost-rows').innerHTML=[
+        ['通常アメ',`${nR.candy.toLocaleString()}個`,fmtShard(nR.shards),'節約'],
+        [`ミニ飴ブ(${state.miniDaily}×${state.miniDays})`,`${mR.candy.toLocaleString()}個`,fmtShard(mR.shards),`ブ${mR.bUsed}個`],
+        ['ガチ飴ブ',`${fR.candy.toLocaleString()}個`,fmtShard(fR.shards),'5倍'],
+        ['睡眠',fmtSleep(nR.exp),'0',`${Math.round(dailySleep())}/日`],
+        ['おひるね',fmtDur(nR.nap),'0','券ON']
+      ].map(r=>`<tr><td class="py-2 px-2 font-bold">${r[0]}</td><td class="text-right px-2 font-extrabold">${r[1]}</td><td class="text-right px-2">${r[2]}</td><td class="text-right px-2 text-[#6b7280]">${r[3]}</td></tr>`).join('');
+      document.getElementById('saved-cnt').textContent=plans().length;
+    }
+
+    const plans = () => {
+      try { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+      catch { return []; }
+    };
+    function openSaveModal(){
+      const input = document.getElementById('pokemon-name-input');
+      input.value = state.pokemonName || '';
+      document.getElementById('save-modal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
+    }
+    function closeSaveModal(){
+      document.getElementById('save-modal').classList.add('hidden');
+    }
+    function savePlan(){
+      const pokemonName = document.getElementById('pokemon-name-input').value.trim();
+      state.pokemonName = pokemonName;
+      const lvLabel = `Lv${state.startLv}→${state.goalLv}`;
+      const title = pokemonName ? `${pokemonName} (${lvLabel})` : lvLabel;
+      const p = plans();
+      p.unshift({ id: Date.now(), pokemonName, title, d: JSON.parse(JSON.stringify(state)) });
+      localStorage.setItem(KEY, JSON.stringify(p));
+      closeSaveModal();
+      render();
+    }
+    function restorePlan(id){
+      const target = plans().find(x => x.id === id);
+      if (!target || !target.d) return;
+      state = { ...defState(), ...JSON.parse(JSON.stringify(target.d)) };
+      if (!state.pokemonName && target.pokemonName) state.pokemonName = target.pokemonName;
+      toggleModal(false);
+      render();
+    }
+    function deleteSavedPlan(id){
+      const next = plans().filter(z => z.id !== id);
+      localStorage.setItem(KEY, JSON.stringify(next));
+      toggleModal(true);
+      render();
+    }
+    function toggleModal(open){
+      const m=document.getElementById('modal'); m.classList.toggle('hidden',!open); if(!open)return;
+      const p=plans();
+      document.getElementById('modal-list').innerHTML = p.length
+        ? p.map(x => `<div class="flex justify-between items-center gap-2 py-2 border-b border-[#e1e8f2]"><span class="font-bold truncate">${escHtml(x.title || `Lv${x.d?.startLv ?? '?'}→${x.d?.goalLv ?? '?'}`)}</span><div class="flex gap-1 shrink-0"><button type="button" onclick="restorePlan(${x.id})" class="px-2.5 py-1 bg-[#2d8cff] text-white rounded">復元</button><button type="button" onclick="deleteSavedPlan(${x.id})" class="px-2.5 py-1 text-[#b91c1c] bg-[#fee2e2] rounded">削除</button></div></div>`).join('')
+        : '<div class="text-center text-[#6b7280] py-4">保存なし</div>';
+    }
+
+    document.getElementById('start-presets').innerHTML=[10,15,20,25,30,40,50,60].map(v=>`<button type="button" onclick="setLv('start',${v})" class="px-1.5 py-0.5 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded text-[10px] font-bold">${v}</button>`).join('');
+    document.getElementById('goal-presets').innerHTML=[30,50,60,70].map(v=>`<button type="button" onclick="setLv('goal',${v})" class="px-2 py-0.5 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded text-[10px] font-bold">${v}</button>`).join('');
+    document.querySelectorAll('#table-btns button').forEach(b=>b.onclick=()=>{state.table=+b.dataset.table;state.nextExpOverride=null;render();});
+    document.querySelectorAll('#nature-btns button').forEach(b=>b.onclick=()=>{state.nature=+b.dataset.nature;render();});
+    document.querySelectorAll('#tab-btns button').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render();});
+    document.querySelectorAll('#method-btns button').forEach(b=>b.onclick=()=>{curSeg().method=b.dataset.m;render();});
+
+    const track=document.getElementById('lv-track');
+    const xToLv=x=>{const r=track.getBoundingClientRect();return Math.round(1+Math.max(0,Math.min(1,(x-r.left)/r.width))*69);};
+    track.onpointerdown=e=>{const lv=xToLv(e.clientX);dragHandle=e.target.closest('[data-handle]')?.dataset.handle||(Math.abs(lv-state.startLv)<=Math.abs(lv-state.goalLv)?'start':'goal');track.setPointerCapture(e.pointerId);setLv(dragHandle,lv);};
+    track.onpointermove=e=>{if(dragHandle)setLv(dragHandle,xToLv(e.clientX));};
+    track.onpointerup=track.onpointercancel=e=>{dragHandle=null;if(track.hasPointerCapture(e.pointerId))track.releasePointerCapture(e.pointerId);};
+
+    const chartEl=document.getElementById('candy-chart');
+    
