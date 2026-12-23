@@ -18,6 +18,8 @@
     input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
     input[type=number] { -moz-appearance:textfield; }
     #lv-track, #candy-chart { touch-action:none; user-select:none; }
+    .ico-candy { width:18px; height:14px; display:inline-block; flex-shrink:0; vertical-align:middle; }
+    .ico-shard { width:16px; height:14px; display:inline-block; flex-shrink:0; vertical-align:middle; }
   </style>
 </head>
 <body>
@@ -117,7 +119,7 @@
         <button type="button" onclick="addSegment()" class="px-2.5 py-1 bg-navy text-white rounded-lg font-bold">＋ 区間追加</button>
       </div>
       <div id="seg-cards" class="flex gap-2 overflow-x-auto pb-1"></div>
-      <div id="plan-sum" class="bg-slate-50 rounded-xl px-3 py-2 font-bold flex flex-wrap gap-3 justify-between"></div>
+      <div id="plan-sum" class="bg-slate-50 rounded-xl px-3 py-2 font-bold flex flex-wrap gap-3 justify-between items-center"></div>
       <div class="border-t pt-3 space-y-2.5">
         <div class="flex justify-between items-center font-bold">
           <span id="edit-title">区間1</span>
@@ -150,22 +152,11 @@
             <div class="col-span-5 space-y-1">
               <div class="text-[11px] font-bold text-slate-500">アメブースト</div>
               <label class="flex items-center justify-center gap-1">
-                <!-- アメ（形は画像準拠・ネイビー） -->
-                <svg class="w-5 h-4 shrink-0" viewBox="0 0 36 24" fill="none" aria-hidden="true">
-                  <path d="M9 12L3.5 7.2C2.6 6.4 2.6 17.6 3.5 16.8L9 12Z" fill="#1E2440"/>
-                  <path d="M27 12L32.5 7.2C33.4 6.4 33.4 17.6 32.5 16.8L27 12Z" fill="#1E2440"/>
-                  <rect x="8.5" y="4.5" width="19" height="15" rx="7.5" fill="#1E2440"/>
-                  <path d="M12.5 9.2C14.8 7.6 18.8 7.6 22.5 8.8" stroke="#93C5FD" stroke-width="2" stroke-linecap="round"/>
-                </svg>
+                <span class="candy-ico-boost"></span>
                 <input id="opt-b-candy-input" type="number" min="0" class="w-20 h-7 px-1.5 text-center bg-bgBase border border-slate-300 rounded-lg font-extrabold text-navy" onchange="setBoostCandyFromInput(this.value)">
               </label>
               <div class="text-xs font-bold text-amber-600 flex items-center justify-center gap-1">
-                <!-- ゆめのかけら（画像準拠） -->
-                <svg class="w-4 h-4 shrink-0" viewBox="0 0 28 24" fill="none" aria-hidden="true">
-                  <polygon points="7,3 21,3 26,12 20,21 8,21 2,12" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-linejoin="round"/>
-                  <polygon points="10,6.5 19,6.5 22,12 18,17.5 10,17.5 6.5,12" fill="#FEF08A" opacity="0.7"/>
-                </svg>
-                <span id="opt-b-shard">0</span>
+                <span class="shard-ico"></span><span id="opt-b-shard">0</span>
               </div>
               <div class="text-[11px] font-bold text-slate-600">LV → <span id="opt-b-lv">0</span></div>
             </div>
@@ -173,22 +164,11 @@
             <div class="col-span-5 space-y-1">
               <div class="text-[11px] font-bold text-slate-500">通常強化</div>
               <label class="flex items-center justify-center gap-1">
-                <!-- アメ（形は画像準拠・スレート） -->
-                <svg class="w-5 h-4 shrink-0" viewBox="0 0 36 24" fill="none" aria-hidden="true">
-                  <path d="M9 12L3.5 7.2C2.6 6.4 2.6 17.6 3.5 16.8L9 12Z" fill="#64748B"/>
-                  <path d="M27 12L32.5 7.2C33.4 6.4 33.4 17.6 32.5 16.8L27 12Z" fill="#64748B"/>
-                  <rect x="8.5" y="4.5" width="19" height="15" rx="7.5" fill="#64748B"/>
-                  <path d="M12.5 9.2C14.8 7.6 18.8 7.6 22.5 8.8" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round"/>
-                </svg>
+                <span class="candy-ico-normal"></span>
                 <input id="opt-n-candy-input" type="number" min="0" class="w-20 h-7 px-1.5 text-center bg-bgBase border border-slate-300 rounded-lg font-extrabold text-navy" onchange="setNormalCandyFromInput(this.value)">
               </label>
               <div class="text-xs font-bold text-amber-600 flex items-center justify-center gap-1">
-                <!-- ゆめのかけら（画像準拠） -->
-                <svg class="w-4 h-4 shrink-0" viewBox="0 0 28 24" fill="none" aria-hidden="true">
-                  <polygon points="7,3 21,3 26,12 20,21 8,21 2,12" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-linejoin="round"/>
-                  <polygon points="10,6.5 19,6.5 22,12 18,17.5 10,17.5 6.5,12" fill="#FEF08A" opacity="0.7"/>
-                </svg>
-                <span id="opt-n-shard">0</span>
+                <span class="shard-ico"></span><span id="opt-n-shard">0</span>
               </div>
               <div class="text-[11px] font-bold text-slate-600">LV → <span id="opt-n-lv">0</span></div>
             </div>
@@ -196,17 +176,11 @@
 
           <div class="flex items-center justify-between text-[10px] text-slate-500 px-1">
             <span class="flex items-center gap-2 font-bold">
-              <span class="inline-flex items-center gap-1 text-navy"><i class="fa-solid fa-minus"></i>アメ</span>
-              <span class="inline-flex items-center gap-1 text-amber-600"><i class="fa-solid fa-minus"></i>かけら</span>
+              <span class="inline-flex items-center gap-1 text-navy"><span class="candy-ico-normal"></span>アメ</span>
+              <span class="inline-flex items-center gap-1 text-amber-600"><span class="shard-ico"></span>かけら</span>
               <span class="text-slate-400">タップ/ドラッグ可</span>
             </span>
-            <span class="font-extrabold text-navy flex items-center gap-1">
-              合計
-              <svg class="w-3.5 h-3.5 inline" viewBox="0 0 28 24" fill="none" aria-hidden="true">
-                <polygon points="7,3 21,3 26,12 20,21 8,21 2,12" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-linejoin="round"/>
-              </svg>
-              <span id="opt-tot-shard">0</span>
-            </span>
+            <span class="font-extrabold text-navy inline-flex items-center gap-1">合計<span class="shard-ico"></span><span id="opt-tot-shard">0</span></span>
           </div>
 
           <div id="candy-chart" class="relative w-full h-60 bg-white border border-slate-200 rounded-xl cursor-crosshair overflow-hidden">
@@ -265,6 +239,34 @@
   </div>
 
   <script>
+    const candySvg = (tone='normal') => {
+      const isBoost = tone === 'boost';
+      const wrap = isBoost ? '#FB7185' : '#F472B6';
+      const wrapEdge = isBoost ? '#BE123C' : '#DB2777';
+      const gradId = isBoost ? 'candyGradBoost' : 'candyGradNormal';
+      const c1 = isBoost ? '#FDE047' : '#FEF08A';
+      const c2 = isBoost ? '#FB923C' : '#FDBA74';
+      return `<svg class="ico-candy" viewBox="0 0 36 26" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="${gradId}" x1="10" y1="6" x2="26" y2="20" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </linearGradient>
+        </defs>
+        <path d="M9.5 13L3 7.2L2.2 13L3 18.8L9.5 13Z" fill="${wrap}" stroke="${wrapEdge}" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M26.5 13L33 7.2L33.8 13L33 18.8L26.5 13Z" fill="${wrap}" stroke="${wrapEdge}" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="8.5" y="6" width="19" height="14" rx="7" fill="url(#${gradId})" stroke="#EA580C" stroke-width="1.6"/>
+        <circle cx="14.5" cy="11.5" r="1.4" fill="#FFFBEB"/>
+        <circle cx="21.5" cy="14.5" r="1.4" fill="#FFFBEB"/>
+        <circle cx="20.5" cy="10" r="1" fill="#FFFBEB"/>
+      </svg>`;
+    };
+    const shardSvg = () => `<svg class="ico-shard" viewBox="0 0 32 26" fill="none" aria-hidden="true">
+      <polygon points="8,3 23,3 30,13 23,23 8,23 2,13" fill="#FBBF24" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="10,6 21,6 25,12 16,10 8,12" fill="#FEF08A"/>
+      <polygon points="7,15 15,13 22,20 10,20" fill="#F59E0B" opacity="0.65"/>
+    </svg>`;
+
     const EXP = [
       0,
       54,71,108,128,164,202,244,274,315,345,
@@ -368,6 +370,12 @@
       state.segs[state.segs.length-1].endLv = state.goalLv;
       state.selId = state.segs[Math.max(0, i-1)].id;
       render();
+    }
+
+    function applyIcons(){
+      document.querySelectorAll('.candy-ico-boost').forEach(el => el.innerHTML = candySvg('boost'));
+      document.querySelectorAll('.candy-ico-normal').forEach(el => el.innerHTML = candySvg('normal'));
+      document.querySelectorAll('.shard-ico').forEach(el => el.innerHTML = shardSvg());
     }
 
     function drawCandyChart(sp, ep, seg){
@@ -495,17 +503,19 @@
       state.segs.forEach((seg,i)=>{
         const r=sim(prev,seg.endLv,seg.boostType||'mini',seg.boostCap||0);
         seg.method==='candy'?(tot.c+=r.candy,tot.s+=r.shards):seg.method==='sleep'?(tot.sl+=r.sleep):(tot.n+=r.nap);
-        cards+=`<div onclick="state.selId=${seg.id};render()" class="w-32 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-navy bg-cream':'border-slate-200'}"><div class="font-extrabold">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-slate-600 mt-1">${seg.method==='candy'?`${r.candy}個 / ${fmtShard(r.shards)}`:seg.method==='sleep'?`${r.sleep}日`:fmtDur(r.nap)}</div></div>`;
+        cards+=`<div onclick="state.selId=${seg.id};render()" class="w-32 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-navy bg-cream':'border-slate-200'}"><div class="font-extrabold">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-slate-600 mt-1 flex items-center gap-1 flex-wrap">${seg.method==='candy'?`${candySvg('normal')}${r.candy} ${shardSvg()}${fmtShard(r.shards)}`:seg.method==='sleep'?`${r.sleep}日`:fmtDur(r.nap)}</div></div>`;
         prev=seg.endLv;
       });
       document.getElementById('seg-cards').innerHTML=cards;
-      document.getElementById('plan-sum').innerHTML=`<span>アメ ${tot.c.toLocaleString()}個</span><span>かけら ${fmtShard(tot.s)}</span><span>睡眠 ${tot.sl}日</span><span>おひるね ${fmtDur(tot.n)}</span>`;
+      document.getElementById('plan-sum').innerHTML=`<span class="inline-flex items-center gap-1">${candySvg('normal')}${tot.c.toLocaleString()}個</span><span class="inline-flex items-center gap-1">${shardSvg()}${fmtShard(tot.s)}</span><span>睡眠 ${tot.sl}日</span><span>おひるね ${fmtDur(tot.n)}</span>`;
 
       const s=curSeg(), si=state.segs.indexOf(s), sp=si?state.segs[si-1].endLv:state.startLv, sr=sim(sp,s.endLv,s.boostType||'mini',s.boostCap||0);
       document.getElementById('edit-title').textContent=`区間${si+1} (Lv${sp}→${s.endLv})`; document.getElementById('edit-exp').textContent=`${sr.exp.toLocaleString()} EXP`;
       document.getElementById('del-seg-btn').classList.toggle('hidden',state.segs.length<=1);
       document.getElementById('seg-end-lv').value=s.endLv;
       document.querySelectorAll('#method-btns button').forEach(b=>b.className=`py-1.5 rounded-lg border-2 font-bold ${b.dataset.m===s.method?'border-navy bg-cream':'border-slate-200'}`);
+
+      applyIcons();
 
       const optBox = document.getElementById('candy-opt-box');
       optBox.classList.toggle('hidden', s.method !== 'candy');
@@ -577,7 +587,7 @@
       const m=document.getElementById('modal'); m.classList.toggle('hidden',!open); if(!open)return;
       const p=plans();
       document.getElementById('modal-list').innerHTML = p.length
-        ? p.map(x => `<div class="flex justify-between items-center gap-2 py-2 border-b"><span class="font-bold truncate">${escHtml(x.title || `Lv${x.d?.startLv ?? '?'}→${x.d?.goalLv ?? '?'}`)}</span><div class="flex gap-1 shrink-0"><button type="button" onclick="restorePlan(${x.id})" class="px-2.5 py-1 bg-navy text-white rounded">復元</button><button type="button" onclick="deleteSavedPlan(${x.id})" class="px-2 py-1 text-rose-500">削除</button></div></div>`).join('')
+        ? p.map(x => `<div class="flex justify-between items-center gap-2 py-2 border-b"><span class="font-bold truncate">${escHtml(x.title || `Lv${x.d?.startLv ?? '?'}→${x.d?.goalLv ?? '?'}`)}</span><div class="flex gap-1 shrink-0"><button type="button" onclick="restorePlan(${x.id})" class="px-2.5 py-1 bg-navy text-white rounded">復元</button><button type="button" onclick="deleteSavedPlan(${x.id})" class="px-2.5 py-1 text-rose-500">削除</button></div></div>`).join('')
         : '<div class="text-center text-slate-400 py-4">保存なし</div>';
     }
 
