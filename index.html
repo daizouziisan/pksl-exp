@@ -136,46 +136,52 @@
           </div>
         </div>
 
-        <!-- アメ育成最適化グラフ（アメ選択時のみ表示） -->
-        <div id="candy-opt-box" class="hidden bg-[#0B1021] text-white rounded-2xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div class="flex gap-1 bg-white/10 p-0.5 rounded-lg text-[10px] font-bold">
+        <!-- アメ育成最適化グラフ（アメ選択時のみ表示・サイト配色） -->
+        <div id="candy-opt-box" class="hidden bg-bgBase border border-slate-200 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex gap-1 bg-white p-0.5 rounded-lg border text-[10px] font-bold">
               <button type="button" id="bt-mini" onclick="setSegBoostType('mini')" class="px-2.5 py-1 rounded-md">ミニ飴ブ(×4)</button>
               <button type="button" id="bt-full" onclick="setSegBoostType('full')" class="px-2.5 py-1 rounded-md">ガチ飴ブ(×5)</button>
             </div>
-            <div class="text-[11px] font-extrabold text-white/90">EXP +<span id="opt-exp">0</span></div>
+            <div class="text-[11px] font-extrabold text-navy">EXP +<span id="opt-exp">0</span></div>
           </div>
 
-          <div class="grid grid-cols-11 items-center text-center bg-white/5 rounded-xl p-2.5 border border-white/10">
+          <div class="grid grid-cols-11 items-center text-center bg-white rounded-xl p-2.5 border border-slate-200">
             <div class="col-span-5 space-y-1">
-              <div class="text-[11px] font-bold text-slate-300">アメブースト</div>
-              <div class="text-sm font-extrabold flex items-center justify-center gap-1">
-                <i class="fa-solid fa-candy-cane text-sky-400 text-xs"></i><span id="opt-b-candy">0</span>
-              </div>
-              <div class="text-xs font-bold text-amber-300 flex items-center justify-center gap-1">
+              <div class="text-[11px] font-bold text-slate-500">アメブースト</div>
+              <label class="flex items-center justify-center gap-1">
+                <i class="fa-solid fa-candy-cane text-navy text-xs"></i>
+                <input id="opt-b-candy-input" type="number" min="0" class="w-20 h-7 px-1.5 text-center bg-bgBase border border-slate-300 rounded-lg font-extrabold text-navy" onchange="setBoostCandyFromInput(this.value)">
+              </label>
+              <div class="text-xs font-bold text-amber-600 flex items-center justify-center gap-1">
                 <i class="fa-solid fa-gem text-[10px]"></i><span id="opt-b-shard">0</span>
               </div>
-              <div class="text-[11px] font-bold text-slate-200">LV → <span id="opt-b-lv">0</span></div>
+              <div class="text-[11px] font-bold text-slate-600">LV → <span id="opt-b-lv">0</span></div>
             </div>
             <div class="col-span-1 text-lg font-bold text-slate-400">＋</div>
             <div class="col-span-5 space-y-1">
-              <div class="text-[11px] font-bold text-slate-300">通常強化</div>
-              <div class="text-sm font-extrabold flex items-center justify-center gap-1">
-                <i class="fa-solid fa-cookie-bite text-slate-300 text-xs"></i><span id="opt-n-candy">0</span>
-              </div>
-              <div class="text-xs font-bold text-amber-300 flex items-center justify-center gap-1">
+              <div class="text-[11px] font-bold text-slate-500">通常強化</div>
+              <label class="flex items-center justify-center gap-1">
+                <i class="fa-solid fa-cookie-bite text-slate-600 text-xs"></i>
+                <input id="opt-n-candy-input" type="number" min="0" class="w-20 h-7 px-1.5 text-center bg-bgBase border border-slate-300 rounded-lg font-extrabold text-navy" onchange="setNormalCandyFromInput(this.value)">
+              </label>
+              <div class="text-xs font-bold text-amber-600 flex items-center justify-center gap-1">
                 <i class="fa-solid fa-gem text-[10px]"></i><span id="opt-n-shard">0</span>
               </div>
-              <div class="text-[11px] font-bold text-slate-200">LV → <span id="opt-n-lv">0</span></div>
+              <div class="text-[11px] font-bold text-slate-600">LV → <span id="opt-n-lv">0</span></div>
             </div>
           </div>
 
-          <div class="flex items-center justify-between text-[10px] text-slate-400 px-1">
-            <span>グラフをタップ / ドラッグして最適化</span>
-            <span class="font-bold text-amber-300">合計かけら: <span id="opt-tot-shard">0</span></span>
+          <div class="flex items-center justify-between text-[10px] text-slate-500 px-1">
+            <span class="flex items-center gap-2 font-bold">
+              <span class="inline-flex items-center gap-1 text-navy"><i class="fa-solid fa-minus"></i>アメ</span>
+              <span class="inline-flex items-center gap-1 text-amber-600"><i class="fa-solid fa-minus"></i>かけら</span>
+              <span class="text-slate-400">タップ/ドラッグ可</span>
+            </span>
+            <span class="font-extrabold text-navy">合計かけら: <span id="opt-tot-shard">0</span></span>
           </div>
 
-          <div id="candy-chart" class="relative w-full h-60 cursor-crosshair">
+          <div id="candy-chart" class="relative w-full h-60 bg-white border border-slate-200 rounded-xl cursor-crosshair overflow-hidden">
             <canvas id="candy-canvas" class="w-full h-full block"></canvas>
           </div>
         </div>
@@ -290,6 +296,27 @@
     function curSeg(){ return state.segs.find(s=>s.id===state.selId)||state.segs[0]; }
     function setSegEndLv(v){ const s=curSeg(), i=state.segs.indexOf(s), prev=i?state.segs[i-1].endLv:state.startLv; if(i===state.segs.length-1)return setLv('goal',v); s.endLv=Math.max(prev+1,Math.min(state.goalLv-1,v)); render(); }
     function setSegBoostType(t){ curSeg().boostType=t; render(); }
+    function segBounds(s){ const i=state.segs.indexOf(s); return [i?state.segs[i-1].endLv:state.startLv, s.endLv]; }
+    function setBoostCandyFromInput(v){
+      const s=curSeg(), [sp,ep]=segBounds(s);
+      const maxBoost = sim(sp, ep, s.boostType||'mini', 1e9).bUsed;
+      s.boostCap = Math.max(0, Math.min(maxBoost, Math.floor(+v || 0)));
+      render();
+    }
+    function setNormalCandyFromInput(v){
+      const s=curSeg(), [sp,ep]=segBounds(s);
+      const boostType = s.boostType || 'mini';
+      const maxBoost = sim(sp, ep, boostType, 1e9).bUsed;
+      const targetNormal = Math.max(0, Math.floor(+v || 0));
+      let best = 0, bestDiff = Infinity;
+      for (let b = 0; b <= maxBoost; b++) {
+        const n = sim(sp, ep, boostType, b).nUsed;
+        const diff = Math.abs(n - targetNormal);
+        if (diff <= bestDiff) { bestDiff = diff; best = b; }
+      }
+      s.boostCap = best;
+      render();
+    }
     function setNapStart(v){ curSeg().napStart=v; render(); }
     function addSegment(){
       const last = state.segs[state.segs.length-1];
@@ -322,13 +349,15 @@
       seg.boostCap = curCap;
 
       const cur = sim(sp, ep, boostType, curCap);
-      document.getElementById('bt-mini').className = `px-2.5 py-1 rounded-md ${boostType==='mini'?'bg-sky-500 text-white':'text-slate-300'}`;
-      document.getElementById('bt-full').className = `px-2.5 py-1 rounded-md ${boostType==='full'?'bg-sky-500 text-white':'text-slate-300'}`;
+      document.getElementById('bt-mini').className = `px-2.5 py-1 rounded-md ${boostType==='mini'?'bg-navy text-white':'text-slate-600'}`;
+      document.getElementById('bt-full').className = `px-2.5 py-1 rounded-md ${boostType==='full'?'bg-navy text-white':'text-slate-600'}`;
       document.getElementById('opt-exp').textContent = cur.exp.toLocaleString();
-      document.getElementById('opt-b-candy').textContent = cur.bUsed.toLocaleString();
+      const bInp = document.getElementById('opt-b-candy-input');
+      const nInp = document.getElementById('opt-n-candy-input');
+      if (document.activeElement !== bInp) bInp.value = cur.bUsed;
+      if (document.activeElement !== nInp) nInp.value = cur.nUsed;
       document.getElementById('opt-b-shard').textContent = cur.bShards.toLocaleString();
       document.getElementById('opt-b-lv').textContent = cur.bUsed > 0 ? cur.bEndLv : sp;
-      document.getElementById('opt-n-candy').textContent = cur.nUsed.toLocaleString();
       document.getElementById('opt-n-shard').textContent = cur.nShards.toLocaleString();
       document.getElementById('opt-n-lv').textContent = cur.nEndLv;
       document.getElementById('opt-tot-shard').textContent = cur.shards.toLocaleString();
@@ -363,15 +392,15 @@
 
       lastChartInfo = { padL, cw, maxBoost };
 
-      // グリッド & 軸ラベル
+      // グリッド & 軸ラベル（サイト配色）
       ctx.font = '10px sans-serif';
-      ctx.strokeStyle = 'rgba(148,163,184,0.2)';
+      ctx.strokeStyle = 'rgba(30,36,64,0.12)';
       ctx.lineWidth = 1;
       ctx.setLineDash([2, 3]);
       for (let i = 0; i <= 4; i++) {
         const x = padL + (cw * i) / 4;
         ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke();
-        ctx.fillStyle = '#94A3B8';
+        ctx.fillStyle = '#64748B';
         ctx.textAlign = 'center';
         ctx.fillText(Math.round((maxBoost * i) / 4).toLocaleString(), x, padT + ch + 16);
 
@@ -384,8 +413,8 @@
       }
       ctx.setLineDash([]);
 
-      // アメ消費量（青線）
-      ctx.strokeStyle = '#38BDF8';
+      // アメ消費量（ネイビー）
+      ctx.strokeStyle = '#1E2440';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       pts.forEach((p, i) => {
@@ -394,8 +423,8 @@
       });
       ctx.stroke();
 
-      // かけら消費量（黄線）
-      ctx.strokeStyle = '#FCD34D';
+      // かけら消費量（アクセントイエロー）
+      ctx.strokeStyle = '#EAB308';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       pts.forEach((p, i) => {
@@ -406,17 +435,17 @@
 
       // 現在選択位置の縦線・マーカー
       const cx = xOf(curCap);
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.strokeStyle = 'rgba(30,36,64,0.45)';
       ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ch); ctx.stroke();
 
-      ctx.fillStyle = '#38BDF8';
+      ctx.fillStyle = '#1E2440';
       ctx.beginPath(); ctx.arc(cx, yOfC(cur.candy), 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#0B1021'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 1.5; ctx.stroke();
 
       ctx.fillStyle = '#FCD34D';
       ctx.beginPath(); ctx.arc(cx, yOfS(cur.shards), 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#0B1021'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.strokeStyle = '#1E2440'; ctx.lineWidth = 1.5; ctx.stroke();
     }
 
     function render(){
