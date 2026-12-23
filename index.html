@@ -85,9 +85,9 @@
       </div>
 
       <div class="grid grid-cols-3 gap-2 bg-[#f8fbff] p-2.5 rounded-xl border border-[#e1e8f2]">
-        <label class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">睡眠EXP</span><input id="sleep-base" type="number" min="0" class="w-full h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="syncParams()"></label>
-        <label class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">眠ボ(+28)</span><input id="sleep-bonus" type="number" min="0" max="5" class="w-full h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="syncParams()"></label>
-        <div class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">リラックス</span><div class="h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg flex items-center font-bold text-[#22c55e]">ON (600/日)</div></div>
+        <div class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">睡眠EXP</span><div class="h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg flex items-center font-bold text-[#1e3a5f]">200</div></div>
+        <label class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">眠ボ(+28)</span><select id="sleep-bonus" class="w-full h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="syncParams()"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+        <div class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">リラックス</span><div class="h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg flex items-center font-bold text-[#22c55e]">600/日</div></div>
       </div>
       <div class="flex justify-between text-[11px] font-bold text-[#6b7280]">
         <span id="sleep-rate-text"></span>
@@ -323,7 +323,7 @@
       for (let i = a + 1; i < b; i++) s += baseNextExp(i);
       return s;
     };
-    const dailySleep = () => Math.max(1, (state.sleepBase + state.sleepBonus*28) * (state.nature===0.82?1.18:state.nature===1.22?0.82:1));
+    const dailySleep = () => Math.max(1, (200 + state.sleepBonus*28) * (state.nature===0.82?1.18:state.nature===1.22?0.82:1));
     const fmtSleep = exp => {
       if (exp <= 0) return '0日';
       const rate = dailySleep();
@@ -354,7 +354,7 @@
 
     function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.goalLv=Math.max(1,v-1);} render(); }
     function setNextExpOverride(v){ state.nextExpOverride = v === '' ? null : Math.max(0, +v || 0); render(); }
-    function syncParams(){ state.sleepBase=+document.getElementById('sleep-base').value||0; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
+    function syncParams(){ state.sleepBase=200; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
     function resetState(){ state=defState(); render(); }
     function curSeg(){ return state.segs.find(s=>s.id===state.selId)||state.segs[0]; }
     function setSegEndLv(v){ const s=curSeg(), i=state.segs.indexOf(s), prev=i?state.segs[i-1].endLv:state.startLv; if(i===state.segs.length-1)return setLv('goal',v); s.endLv=Math.max(prev+1,Math.min(state.goalLv-1,v)); render(); }
@@ -518,13 +518,14 @@
 
     function render(){
       if (!state.segs.length) state.segs = defState().segs;
+      state.sleepBase = 200;
       state.segs[state.segs.length-1].endLv=state.goalLv;
       document.querySelectorAll('#table-btns button').forEach(b=>b.className=`py-2 rounded-xl border-2 font-bold ${+b.dataset.table===state.table?'border-[#2d8cff] bg-[#fff6d6] text-[#1e3a5f]':'border-[#e1e8f2] bg-white text-[#1f2937]'} flex flex-col items-center`);
       document.querySelectorAll('#nature-btns button').forEach(b=>b.className=`w-full py-1.5 rounded-xl border-2 font-bold ${+b.dataset.nature===state.nature?'border-[#2d8cff] bg-[#e8f3ff] text-[#1971d8]':'border-[#e1e8f2] bg-white text-[#1f2937]'}`);
       document.querySelectorAll('#tab-btns button').forEach(b=>b.className=`py-2 rounded-full font-bold ${b.dataset.tab===state.tab?'bg-[#2d8cff] text-white shadow-sm':'text-[#1e3a5f]'}`);
       ['plan','cost'].forEach(t=>document.getElementById('pane-'+t).classList.toggle('hidden',t!==state.tab));
 
-      document.getElementById('sleep-base').value=state.sleepBase; document.getElementById('sleep-bonus').value=state.sleepBonus;
+      document.getElementById('sleep-bonus').value=Math.max(0,Math.min(5,state.sleepBonus||0));
       document.getElementById('sleep-rate-text').textContent=`睡眠: ${Math.round(dailySleep())} EXP/日`;
 
       document.getElementById('start-lv').value=state.startLv; document.getElementById('goal-lv').value=state.goalLv;
@@ -609,6 +610,7 @@
       const target = plans().find(x => x.id === id);
       if (!target || !target.d) return;
       state = { ...defState(), ...JSON.parse(JSON.stringify(target.d)) };
+      state.sleepBase = 200;
       if (!state.pokemonName && target.pokemonName) state.pokemonName = target.pokemonName;
       toggleModal(false);
       render();
