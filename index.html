@@ -303,9 +303,9 @@
       if (exp <= 0) return '0日';
       const rate = dailySleep();
       const days = Math.floor(exp / rate);
-      const rem = exp - rate * days;
+      const rem = Math.round(exp - rate * days);
       const pct = Math.round((rem / rate) * 100);
-      return pct > 0 ? `${days}日+${pct}%` : `${days}日`;
+      return pct > 0 ? `${days}日+${pct}%(${rem.toLocaleString()})` : `${days}日`;
     };
     const napMin = exp => exp<=0?0:Math.ceil((exp*1440*100)/(600*(state.nature===0.82?118:100)));
 
