@@ -641,4 +641,19 @@
     track.onpointerup=track.onpointercancel=e=>{dragHandle=null;if(track.hasPointerCapture(e.pointerId))track.releasePointerCapture(e.pointerId);};
 
     const chartEl=document.getElementById('candy-chart');
-    
+    const pickBoost=e=>{
+      if(!lastChartInfo)return;
+      const r=chartEl.getBoundingClientRect();
+      const ratio=Math.max(0,Math.min(1,(e.clientX-r.left-lastChartInfo.padL)/lastChartInfo.cw));
+      curSeg().boostCap=Math.round(ratio*lastChartInfo.maxBoost);
+      render();
+    };
+    chartEl.onpointerdown=e=>{chartDragging=true;chartEl.setPointerCapture(e.pointerId);pickBoost(e);};
+    chartEl.onpointermove=e=>{if(chartDragging)pickBoost(e);};
+    chartEl.onpointerup=chartEl.onpointercancel=e=>{chartDragging=false;if(chartEl.hasPointerCapture(e.pointerId))chartEl.releasePointerCapture(e.pointerId);};
+
+    window.addEventListener('resize',()=>render());
+    render();
+  </script>
+</body>
+</html>
