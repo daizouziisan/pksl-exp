@@ -150,11 +150,22 @@
             <div class="col-span-5 space-y-1">
               <div class="text-[11px] font-bold text-slate-500">アメブースト</div>
               <label class="flex items-center justify-center gap-1">
-                <i class="fa-solid fa-candy-cane text-navy text-xs"></i>
+                <!-- アメ（形は画像準拠・ネイビー） -->
+                <svg class="w-5 h-4 shrink-0" viewBox="0 0 36 24" fill="none" aria-hidden="true">
+                  <path d="M9 12L3.5 7.2C2.6 6.4 2.6 17.6 3.5 16.8L9 12Z" fill="#1E2440"/>
+                  <path d="M27 12L32.5 7.2C33.4 6.4 33.4 17.6 32.5 16.8L27 12Z" fill="#1E2440"/>
+                  <rect x="8.5" y="4.5" width="19" height="15" rx="7.5" fill="#1E2440"/>
+                  <path d="M12.5 9.2C14.8 7.6 18.8 7.6 22.5 8.8" stroke="#93C5FD" stroke-width="2" stroke-linecap="round"/>
+                </svg>
                 <input id="opt-b-candy-input" type="number" min="0" class="w-20 h-7 px-1.5 text-center bg-bgBase border border-slate-300 rounded-lg font-extrabold text-navy" onchange="setBoostCandyFromInput(this.value)">
               </label>
               <div class="text-xs font-bold text-amber-600 flex items-center justify-center gap-1">
-                <i class="fa-solid fa-gem text-[10px]"></i><span id="opt-b-shard">0</span>
+                <!-- ゆめのかけら（画像準拠） -->
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+                  <polygon points="7,3 21,3 26,12 20,21 8,21 2,12" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-linejoin="round"/>
+                  <polygon points="10,6.5 19,6.5 22,12 18,17.5 10,17.5 6.5,12" fill="#FEF08A" opacity="0.7"/>
+                </svg>
+                <span id="opt-b-shard">0</span>
               </div>
               <div class="text-[11px] font-bold text-slate-600">LV → <span id="opt-b-lv">0</span></div>
             </div>
@@ -162,11 +173,22 @@
             <div class="col-span-5 space-y-1">
               <div class="text-[11px] font-bold text-slate-500">通常強化</div>
               <label class="flex items-center justify-center gap-1">
-                <i class="fa-solid fa-cookie-bite text-slate-600 text-xs"></i>
+                <!-- アメ（形は画像準拠・スレート） -->
+                <svg class="w-5 h-4 shrink-0" viewBox="0 0 36 24" fill="none" aria-hidden="true">
+                  <path d="M9 12L3.5 7.2C2.6 6.4 2.6 17.6 3.5 16.8L9 12Z" fill="#64748B"/>
+                  <path d="M27 12L32.5 7.2C33.4 6.4 33.4 17.6 32.5 16.8L27 12Z" fill="#64748B"/>
+                  <rect x="8.5" y="4.5" width="19" height="15" rx="7.5" fill="#64748B"/>
+                  <path d="M12.5 9.2C14.8 7.6 18.8 7.6 22.5 8.8" stroke="#E2E8F0" stroke-width="2" stroke-linecap="round"/>
+                </svg>
                 <input id="opt-n-candy-input" type="number" min="0" class="w-20 h-7 px-1.5 text-center bg-bgBase border border-slate-300 rounded-lg font-extrabold text-navy" onchange="setNormalCandyFromInput(this.value)">
               </label>
               <div class="text-xs font-bold text-amber-600 flex items-center justify-center gap-1">
-                <i class="fa-solid fa-gem text-[10px]"></i><span id="opt-n-shard">0</span>
+                <!-- ゆめのかけら（画像準拠） -->
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+                  <polygon points="7,3 21,3 26,12 20,21 8,21 2,12" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-linejoin="round"/>
+                  <polygon points="10,6.5 19,6.5 22,12 18,17.5 10,17.5 6.5,12" fill="#FEF08A" opacity="0.7"/>
+                </svg>
+                <span id="opt-n-shard">0</span>
               </div>
               <div class="text-[11px] font-bold text-slate-600">LV → <span id="opt-n-lv">0</span></div>
             </div>
@@ -178,7 +200,13 @@
               <span class="inline-flex items-center gap-1 text-amber-600"><i class="fa-solid fa-minus"></i>かけら</span>
               <span class="text-slate-400">タップ/ドラッグ可</span>
             </span>
-            <span class="font-extrabold text-navy">合計かけら: <span id="opt-tot-shard">0</span></span>
+            <span class="font-extrabold text-navy flex items-center gap-1">
+              合計
+              <svg class="w-3.5 h-3.5 inline" viewBox="0 0 28 24" fill="none" aria-hidden="true">
+                <polygon points="7,3 21,3 26,12 20,21 8,21 2,12" fill="#FACC15" stroke="#CA8A04" stroke-width="1.5" stroke-linejoin="round"/>
+              </svg>
+              <span id="opt-tot-shard">0</span>
+            </span>
           </div>
 
           <div id="candy-chart" class="relative w-full h-60 bg-white border border-slate-200 rounded-xl cursor-crosshair overflow-hidden">
@@ -289,7 +317,7 @@
       return {exp,candy:bUsed+nUsed,bUsed,nUsed,shards:bShards+nShards,bShards,nShards,bEndLv,nEndLv:lv,sleep:Math.ceil(exp/dailySleep()),nap:napMin(exp)};
     }
 
-    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.startLv=Math.max(1,v-1);} render(); }
+    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.goalLv=Math.max(1,v-1);} render(); }
     function setNextExpOverride(v){ state.nextExpOverride = v === '' ? null : Math.max(0, +v || 0); render(); }
     function syncParams(){ state.sleepBase=+document.getElementById('sleep-base').value||0; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
     function resetState(){ state=defState(); render(); }
@@ -392,7 +420,6 @@
 
       lastChartInfo = { padL, cw, maxBoost };
 
-      // グリッド & 軸ラベル（サイト配色）
       ctx.font = '10px sans-serif';
       ctx.strokeStyle = 'rgba(30,36,64,0.12)';
       ctx.lineWidth = 1;
@@ -413,7 +440,6 @@
       }
       ctx.setLineDash([]);
 
-      // アメ消費量（ネイビー）
       ctx.strokeStyle = '#1E2440';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -423,7 +449,6 @@
       });
       ctx.stroke();
 
-      // かけら消費量（アクセントイエロー）
       ctx.strokeStyle = '#EAB308';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -433,7 +458,6 @@
       });
       ctx.stroke();
 
-      // 現在選択位置の縦線・マーカー
       const cx = xOf(curCap);
       ctx.strokeStyle = 'rgba(30,36,64,0.45)';
       ctx.lineWidth = 1.2;
