@@ -17,7 +17,7 @@
     body { background:#F3F5F9; color:#1E2440; padding-bottom:96px; -webkit-tap-highlight-color:transparent; }
     input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
     input[type=number] { -moz-appearance:textfield; }
-    #lv-track { touch-action:none; user-select:none; }
+    #lv-track, #candy-chart { touch-action:none; user-select:none; }
   </style>
 </head>
 <body>
@@ -135,6 +135,51 @@
             <button type="button" data-m="nap" class="py-1.5 rounded-lg border-2 font-bold">おひるね</button>
           </div>
         </div>
+
+        <!-- アメ育成最適化グラフ（アメ選択時のみ表示） -->
+        <div id="candy-opt-box" class="hidden bg-[#0B1021] text-white rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div class="flex gap-1 bg-white/10 p-0.5 rounded-lg text-[10px] font-bold">
+              <button type="button" id="bt-mini" onclick="setSegBoostType('mini')" class="px-2.5 py-1 rounded-md">ミニ飴ブ(×4)</button>
+              <button type="button" id="bt-full" onclick="setSegBoostType('full')" class="px-2.5 py-1 rounded-md">ガチ飴ブ(×5)</button>
+            </div>
+            <div class="text-[11px] font-extrabold text-white/90">EXP +<span id="opt-exp">0</span></div>
+          </div>
+
+          <div class="grid grid-cols-11 items-center text-center bg-white/5 rounded-xl p-2.5 border border-white/10">
+            <div class="col-span-5 space-y-1">
+              <div class="text-[11px] font-bold text-slate-300">アメブースト</div>
+              <div class="text-sm font-extrabold flex items-center justify-center gap-1">
+                <i class="fa-solid fa-candy-cane text-sky-400 text-xs"></i><span id="opt-b-candy">0</span>
+              </div>
+              <div class="text-xs font-bold text-amber-300 flex items-center justify-center gap-1">
+                <i class="fa-solid fa-gem text-[10px]"></i><span id="opt-b-shard">0</span>
+              </div>
+              <div class="text-[11px] font-bold text-slate-200">LV → <span id="opt-b-lv">0</span></div>
+            </div>
+            <div class="col-span-1 text-lg font-bold text-slate-400">＋</div>
+            <div class="col-span-5 space-y-1">
+              <div class="text-[11px] font-bold text-slate-300">通常強化</div>
+              <div class="text-sm font-extrabold flex items-center justify-center gap-1">
+                <i class="fa-solid fa-cookie-bite text-slate-300 text-xs"></i><span id="opt-n-candy">0</span>
+              </div>
+              <div class="text-xs font-bold text-amber-300 flex items-center justify-center gap-1">
+                <i class="fa-solid fa-gem text-[10px]"></i><span id="opt-n-shard">0</span>
+              </div>
+              <div class="text-[11px] font-bold text-slate-200">LV → <span id="opt-n-lv">0</span></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-[10px] text-slate-400 px-1">
+            <span>グラフをタップ / ドラッグして最適化</span>
+            <span class="font-bold text-amber-300">合計かけら: <span id="opt-tot-shard">0</span></span>
+          </div>
+
+          <div id="candy-chart" class="relative w-full h-60 cursor-crosshair">
+            <canvas id="candy-canvas" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
         <div id="nap-box" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-2">
           <div class="flex gap-2">
             <input id="nap-start" type="datetime-local" class="flex-1 h-8 px-2 bg-white border rounded-lg font-bold" onchange="setNapStart(this.value)">
@@ -203,15 +248,17 @@
     const fmtDt = d => `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
     const fmtDur = m => m<=0?'0分':[Math.floor(m/1440)?`${Math.floor(m/1440)}日`:'',Math.floor(m%1440/60)?`${Math.floor(m%1440/60)}時間`:'',m%60?`${m%60}分`:''].filter(Boolean).join('');
     const fmtShard = n => n>=1e4?`${(n/1e4).toFixed(1)}万`:n.toLocaleString();
+    const fmtAxisShard = n => n>=1e6?`${(n/1e6).toFixed(n%1e6===0?0:1)}M`:n>=1e3?`${Math.round(n/1e3)}k`:String(Math.round(n));
     const escHtml = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    const defState = () => ({ pokemonName:'', table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null, sleepBase:200, sleepBonus:0, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',napStart:nowLocal()}] });
+    const defState = () => ({ pokemonName:'', table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null, sleepBase:200, sleepBonus:0, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',boostCap:0,napStart:nowLocal()}] });
 
-    let state = defState(), dragHandle = null;
+    let state = defState(), dragHandle = null, chartDragging = false;
+    let lastChartInfo = null;
     const baseNextExp = lv => lv >= 70 ? 0 : Math.round(EXP[lv] * state.table);
     const curNextExp = () => state.nextExpOverride !== null && state.nextExpOverride !== '' ? Math.max(0, +state.nextExpOverride) : baseNextExp(state.startLv);
     const rangeExp = (a,b) => {
       if (a >= b) return 0;
-      let s = curNextExp();
+      let s = a === state.startLv ? curNextExp() : baseNextExp(a);
       for (let i = a + 1; i < b; i++) s += baseNextExp(i);
       return s;
     };
@@ -220,24 +267,29 @@
 
     function sim(a,b,boostType,boostCap){
       const exp=rangeExp(a,b), mult=boostType==='mini'?4:5, nat=state.nature===0.82?1.18:state.nature===1.22?0.82:1;
-      let lv=a,rem=0,left=boostCap,bUsed=0,nUsed=0,shards=0,g=0;
+      let lv=a,rem=0,left=boostCap,bUsed=0,nUsed=0,bShards=0,nShards=0,bEndLv=a,g=0;
       while(lv<b && g++<3e4){
         const isB=left>0;
-        shards+=SHARD[lv]*(isB?mult:1);
-        isB?(bUsed++,left--):nUsed++;
+        const sh=SHARD[lv]*(isB?mult:1);
+        if(isB){ bShards+=sh; bUsed++; left--; } else { nShards+=sh; nUsed++; }
         rem+=Math.round((lv<25?35:lv<30?30:25)*nat*(isB?2:1));
-        const need = lv===a ? curNextExp() : baseNextExp(lv);
-        while(lv<b && need>0 && rem>=need){rem-=need;lv++;}
+        while(lv<b){
+          const need = lv===state.startLv ? curNextExp() : baseNextExp(lv);
+          if(need<=0){ lv++; continue; }
+          if(rem>=need){ rem-=need; lv++; } else break;
+        }
+        if(isB) bEndLv = lv;
       }
-      return {exp,candy:bUsed+nUsed,bUsed,shards,sleep:Math.ceil(exp/dailySleep()),nap:napMin(exp)};
+      return {exp,candy:bUsed+nUsed,bUsed,nUsed,shards:bShards+nShards,bShards,nShards,bEndLv,nEndLv:lv,sleep:Math.ceil(exp/dailySleep()),nap:napMin(exp)};
     }
 
-    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.goalLv=Math.max(1,v-1);} render(); }
+    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.startLv=Math.max(1,v-1);} render(); }
     function setNextExpOverride(v){ state.nextExpOverride = v === '' ? null : Math.max(0, +v || 0); render(); }
     function syncParams(){ state.sleepBase=+document.getElementById('sleep-base').value||0; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
     function resetState(){ state=defState(); render(); }
     function curSeg(){ return state.segs.find(s=>s.id===state.selId)||state.segs[0]; }
     function setSegEndLv(v){ const s=curSeg(), i=state.segs.indexOf(s), prev=i?state.segs[i-1].endLv:state.startLv; if(i===state.segs.length-1)return setLv('goal',v); s.endLv=Math.max(prev+1,Math.min(state.goalLv-1,v)); render(); }
+    function setSegBoostType(t){ curSeg().boostType=t; render(); }
     function setNapStart(v){ curSeg().napStart=v; render(); }
     function addSegment(){
       const last = state.segs[state.segs.length-1];
@@ -245,11 +297,11 @@
       const mid = Math.floor((prev + last.endLv)/2);
       const id = Date.now() + Math.floor(Math.random()*1000);
       if (mid > prev && mid < last.endLv) {
-        state.segs.splice(state.segs.length-1, 0, {id, endLv:mid, method:'candy', boostType:'mini', napStart:nowLocal()});
+        state.segs.splice(state.segs.length-1, 0, {id, endLv:mid, method:'candy', boostType:'mini', boostCap:0, napStart:nowLocal()});
       } else {
         state.goalLv = Math.min(70, last.endLv + 5);
         last.endLv = Math.min(69, last.endLv);
-        state.segs.push({id, endLv:state.goalLv, method:'candy', boostType:'mini', napStart:nowLocal()});
+        state.segs.push({id, endLv:state.goalLv, method:'candy', boostType:'mini', boostCap:0, napStart:nowLocal()});
       }
       state.selId = id;
       render();
@@ -261,6 +313,110 @@
       state.segs[state.segs.length-1].endLv = state.goalLv;
       state.selId = state.segs[Math.max(0, i-1)].id;
       render();
+    }
+
+    function drawCandyChart(sp, ep, seg){
+      const boostType = seg.boostType || 'mini';
+      const maxBoost = sim(sp, ep, boostType, 1e9).bUsed;
+      const curCap = Math.max(0, Math.min(maxBoost, seg.boostCap || 0));
+      seg.boostCap = curCap;
+
+      const cur = sim(sp, ep, boostType, curCap);
+      document.getElementById('bt-mini').className = `px-2.5 py-1 rounded-md ${boostType==='mini'?'bg-sky-500 text-white':'text-slate-300'}`;
+      document.getElementById('bt-full').className = `px-2.5 py-1 rounded-md ${boostType==='full'?'bg-sky-500 text-white':'text-slate-300'}`;
+      document.getElementById('opt-exp').textContent = cur.exp.toLocaleString();
+      document.getElementById('opt-b-candy').textContent = cur.bUsed.toLocaleString();
+      document.getElementById('opt-b-shard').textContent = cur.bShards.toLocaleString();
+      document.getElementById('opt-b-lv').textContent = cur.bUsed > 0 ? cur.bEndLv : sp;
+      document.getElementById('opt-n-candy').textContent = cur.nUsed.toLocaleString();
+      document.getElementById('opt-n-shard').textContent = cur.nShards.toLocaleString();
+      document.getElementById('opt-n-lv').textContent = cur.nEndLv;
+      document.getElementById('opt-tot-shard').textContent = cur.shards.toLocaleString();
+
+      const canvas = document.getElementById('candy-canvas');
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      const padL = 44, padR = 40, padT = 12, padB = 26;
+      const cw = W - padL - padR, ch = H - padT - padB;
+
+      const steps = 40;
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const b = Math.round(maxBoost * i / steps);
+        const r = sim(sp, ep, boostType, b);
+        pts.push({ b, candy: r.candy, shard: r.shards });
+      }
+      const minC = pts[pts.length-1].candy, maxC = pts[0].candy;
+      const minS = pts[0].shard, maxS = pts[pts.length-1].shard;
+      const cSpan = Math.max(1, maxC - minC), sSpan = Math.max(1, maxS - minS);
+
+      const xOf = b => padL + (maxBoost > 0 ? (b / maxBoost) * cw : 0);
+      const yOfC = c => padT + ch - ((c - minC) / cSpan) * ch;
+      const yOfS = s => padT + ch - ((s - minS) / sSpan) * ch;
+
+      lastChartInfo = { padL, cw, maxBoost };
+
+      // グリッド & 軸ラベル
+      ctx.font = '10px sans-serif';
+      ctx.strokeStyle = 'rgba(148,163,184,0.2)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      for (let i = 0; i <= 4; i++) {
+        const x = padL + (cw * i) / 4;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke();
+        ctx.fillStyle = '#94A3B8';
+        ctx.textAlign = 'center';
+        ctx.fillText(Math.round((maxBoost * i) / 4).toLocaleString(), x, padT + ch + 16);
+
+        const y = padT + (ch * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillText(Math.round(maxC - (cSpan * i) / 4).toLocaleString(), padL - 6, y + 3);
+        ctx.textAlign = 'left';
+        ctx.fillText(fmtAxisShard(maxS - (sSpan * i) / 4), padL + cw + 6, y + 3);
+      }
+      ctx.setLineDash([]);
+
+      // アメ消費量（青線）
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = xOf(p.b), y = yOfC(p.candy);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // かけら消費量（黄線）
+      ctx.strokeStyle = '#FCD34D';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = xOf(p.b), y = yOfS(p.shard);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // 現在選択位置の縦線・マーカー
+      const cx = xOf(curCap);
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ch); ctx.stroke();
+
+      ctx.fillStyle = '#38BDF8';
+      ctx.beginPath(); ctx.arc(cx, yOfC(cur.candy), 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0B1021'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.fillStyle = '#FCD34D';
+      ctx.beginPath(); ctx.arc(cx, yOfS(cur.shards), 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#0B1021'; ctx.lineWidth = 1.5; ctx.stroke();
     }
 
     function render(){
@@ -284,7 +440,7 @@
 
       let prev=state.startLv, tot={c:0,s:0,sl:0,n:0}, cards='';
       state.segs.forEach((seg,i)=>{
-        const r=sim(prev,seg.endLv,seg.boostType,0);
+        const r=sim(prev,seg.endLv,seg.boostType||'mini',seg.boostCap||0);
         seg.method==='candy'?(tot.c+=r.candy,tot.s+=r.shards):seg.method==='sleep'?(tot.sl+=r.sleep):(tot.n+=r.nap);
         cards+=`<div onclick="state.selId=${seg.id};render()" class="w-32 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-navy bg-cream':'border-slate-200'}"><div class="font-extrabold">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-slate-600 mt-1">${seg.method==='candy'?`${r.candy}個 / ${fmtShard(r.shards)}`:seg.method==='sleep'?`${r.sleep}日`:fmtDur(r.nap)}</div></div>`;
         prev=seg.endLv;
@@ -292,11 +448,18 @@
       document.getElementById('seg-cards').innerHTML=cards;
       document.getElementById('plan-sum').innerHTML=`<span>アメ ${tot.c.toLocaleString()}個</span><span>かけら ${fmtShard(tot.s)}</span><span>睡眠 ${tot.sl}日</span><span>おひるね ${fmtDur(tot.n)}</span>`;
 
-      const s=curSeg(), si=state.segs.indexOf(s), sp=si?state.segs[si-1].endLv:state.startLv, sr=sim(sp,s.endLv,s.boostType,0);
+      const s=curSeg(), si=state.segs.indexOf(s), sp=si?state.segs[si-1].endLv:state.startLv, sr=sim(sp,s.endLv,s.boostType||'mini',s.boostCap||0);
       document.getElementById('edit-title').textContent=`区間${si+1} (Lv${sp}→${s.endLv})`; document.getElementById('edit-exp').textContent=`${sr.exp.toLocaleString()} EXP`;
       document.getElementById('del-seg-btn').classList.toggle('hidden',state.segs.length<=1);
       document.getElementById('seg-end-lv').value=s.endLv;
       document.querySelectorAll('#method-btns button').forEach(b=>b.className=`py-1.5 rounded-lg border-2 font-bold ${b.dataset.m===s.method?'border-navy bg-cream':'border-slate-200'}`);
+
+      const optBox = document.getElementById('candy-opt-box');
+      optBox.classList.toggle('hidden', s.method !== 'candy');
+      if (s.method === 'candy' && state.tab === 'plan') {
+        requestAnimationFrame(() => drawCandyChart(sp, s.endLv, s));
+      }
+
       const nb=document.getElementById('nap-box'); nb.classList.toggle('hidden',s.method!=='nap');
       if(s.method==='nap'){
         document.getElementById('nap-start').value=s.napStart||nowLocal();
@@ -377,6 +540,20 @@
     track.onpointerdown=e=>{const lv=xToLv(e.clientX);dragHandle=e.target.closest('[data-handle]')?.dataset.handle||(Math.abs(lv-state.startLv)<=Math.abs(lv-state.goalLv)?'start':'goal');track.setPointerCapture(e.pointerId);setLv(dragHandle,lv);};
     track.onpointermove=e=>{if(dragHandle)setLv(dragHandle,xToLv(e.clientX));};
     track.onpointerup=track.onpointercancel=e=>{dragHandle=null;if(track.hasPointerCapture(e.pointerId))track.releasePointerCapture(e.pointerId);};
+
+    const chartEl=document.getElementById('candy-chart');
+    const pickBoost=e=>{
+      if(!lastChartInfo)return;
+      const r=chartEl.getBoundingClientRect();
+      const ratio=Math.max(0,Math.min(1,(e.clientX-r.left-lastChartInfo.padL)/lastChartInfo.cw));
+      curSeg().boostCap=Math.round(ratio*lastChartInfo.maxBoost);
+      render();
+    };
+    chartEl.onpointerdown=e=>{chartDragging=true;chartEl.setPointerCapture(e.pointerId);pickBoost(e);};
+    chartEl.onpointermove=e=>{if(chartDragging)pickBoost(e);};
+    chartEl.onpointerup=chartEl.onpointercancel=e=>{chartDragging=false;if(chartEl.hasPointerCapture(e.pointerId))chartEl.releasePointerCapture(e.pointerId);};
+
+    window.addEventListener('resize',()=>render());
     render();
   </script>
 </body>
