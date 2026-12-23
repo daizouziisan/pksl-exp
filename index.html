@@ -299,6 +299,14 @@
       return s;
     };
     const dailySleep = () => Math.max(1, (state.sleepBase + state.sleepBonus*28) * (state.nature===0.82?1.18:state.nature===1.22?0.82:1));
+    const fmtSleep = exp => {
+      if (exp <= 0) return '0日';
+      const rate = dailySleep();
+      const days = Math.floor(exp / rate);
+      const rem = exp - rate * days;
+      const pct = Math.round((rem / rate) * 100);
+      return pct > 0 ? `${days}日+${pct}%` : `${days}日`;
+    };
     const napMin = exp => exp<=0?0:Math.ceil((exp*1440*100)/(600*(state.nature===0.82?118:100)));
 
     function sim(a,b,boostType,boostCap){
@@ -499,15 +507,15 @@
       document.getElementById('m-start').style.left=sP+'%'; document.getElementById('l-start').textContent=`開始${state.startLv}`;
       document.getElementById('m-goal').style.left=gP+'%'; document.getElementById('l-goal').textContent=`目標${state.goalLv}`;
 
-      let prev=state.startLv, tot={c:0,s:0,sl:0,n:0}, cards='';
+      let prev=state.startLv, tot={c:0,s:0,slExp:0,n:0}, cards='';
       state.segs.forEach((seg,i)=>{
         const r=sim(prev,seg.endLv,seg.boostType||'mini',seg.boostCap||0);
-        seg.method==='candy'?(tot.c+=r.candy,tot.s+=r.shards):seg.method==='sleep'?(tot.sl+=r.sleep):(tot.n+=r.nap);
-        cards+=`<div onclick="state.selId=${seg.id};render()" class="w-32 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-navy bg-cream':'border-slate-200'}"><div class="font-extrabold">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-slate-600 mt-1 flex items-center gap-1 flex-wrap">${seg.method==='candy'?`${candySvg('normal')}${r.candy} ${shardSvg()}${fmtShard(r.shards)}`:seg.method==='sleep'?`${r.sleep}日`:fmtDur(r.nap)}</div></div>`;
+        seg.method==='candy'?(tot.c+=r.candy,tot.s+=r.shards):seg.method==='sleep'?(tot.slExp+=r.exp):(tot.n+=r.nap);
+        cards+=`<div onclick="state.selId=${seg.id};render()" class="w-32 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-navy bg-cream':'border-slate-200'}"><div class="font-extrabold">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-slate-600 mt-1 flex items-center gap-1 flex-wrap">${seg.method==='candy'?`${candySvg('normal')}${r.candy} ${shardSvg()}${fmtShard(r.shards)}`:seg.method==='sleep'?fmtSleep(r.exp):fmtDur(r.nap)}</div></div>`;
         prev=seg.endLv;
       });
       document.getElementById('seg-cards').innerHTML=cards;
-      document.getElementById('plan-sum').innerHTML=`<span class="inline-flex items-center gap-1">${candySvg('normal')}${tot.c.toLocaleString()}個</span><span class="inline-flex items-center gap-1">${shardSvg()}${fmtShard(tot.s)}</span><span>睡眠 ${tot.sl}日</span><span>おひるね ${fmtDur(tot.n)}</span>`;
+      document.getElementById('plan-sum').innerHTML=`<span class="inline-flex items-center gap-1">${candySvg('normal')}${tot.c.toLocaleString()}個</span><span class="inline-flex items-center gap-1">${shardSvg()}${fmtShard(tot.s)}</span><span>睡眠 ${fmtSleep(tot.slExp)}</span><span>おひるね ${fmtDur(tot.n)}</span>`;
 
       const s=curSeg(), si=state.segs.indexOf(s), sp=si?state.segs[si-1].endLv:state.startLv, sr=sim(sp,s.endLv,s.boostType||'mini',s.boostCap||0);
       document.getElementById('edit-title').textContent=`区間${si+1} (Lv${sp}→${s.endLv})`; document.getElementById('edit-exp').textContent=`${sr.exp.toLocaleString()} EXP`;
@@ -539,7 +547,7 @@
         ['通常アメ',`${nR.candy.toLocaleString()}個`,fmtShard(nR.shards),'節約'],
         [`ミニ飴ブ(${state.miniDaily}×${state.miniDays})`,`${mR.candy.toLocaleString()}個`,fmtShard(mR.shards),`ブ${mR.bUsed}個`],
         ['ガチ飴ブ',`${fR.candy.toLocaleString()}個`,fmtShard(fR.shards),'5倍'],
-        ['睡眠',`${nR.sleep}日`,'0',`${Math.round(dailySleep())}/日`],
+        ['睡眠',fmtSleep(nR.exp),'0',`${Math.round(dailySleep())}/日`],
         ['おひるね',fmtDur(nR.nap),'0','券ON']
       ].map(r=>`<tr><td class="py-2 font-bold">${r[0]}</td><td class="text-right font-extrabold">${r[1]}</td><td class="text-right">${r[2]}</td><td class="text-right text-slate-500">${r[3]}</td></tr>`).join('');
       document.getElementById('saved-cnt').textContent=plans().length;
