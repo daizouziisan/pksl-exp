@@ -211,19 +211,19 @@
             <div class="grid grid-cols-4 gap-1.5 text-center">
               <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-1">
                 <div class="flex items-center justify-center gap-1 font-bold text-[#1e3a5f]"><span class="ico-poke-candy"></span><span>ポケモン</span></div>
-                <input id="use-poke" type="number" min="0" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('poke',this.value)">
+                <input id="use-poke" type="number" min="0" placeholder="" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('poke',this.value)">
               </label>
               <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-1">
                 <div class="flex items-center justify-center gap-1 font-bold text-[#1e3a5f]"><span class="ico-omni-s"></span><span>S</span></div>
-                <input id="use-s" type="number" min="0" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('s',this.value)">
+                <input id="use-s" type="number" min="0" placeholder="" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('s',this.value)">
               </label>
               <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-1">
                 <div class="flex items-center justify-center gap-1 font-bold text-[#1e3a5f]"><span class="ico-omni-m"></span><span>M</span></div>
-                <input id="use-m" type="number" min="0" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('m',this.value)">
+                <input id="use-m" type="number" min="0" placeholder="" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('m',this.value)">
               </label>
               <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-1">
                 <div class="flex items-center justify-center gap-1 font-bold text-[#1e3a5f]"><span class="ico-omni-l"></span><span>L</span></div>
-                <input id="use-l" type="number" min="0" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('l',this.value)">
+                <input id="use-l" type="number" min="0" placeholder="" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('l',this.value)">
               </label>
             </div>
 
@@ -324,15 +324,26 @@
       </svg>`;
     };
     const omniCandySvg = (size) => {
-      const cfg = {
-        poke: { bg: '#60A5FA', stroke: '#1D4ED8', dot: '#DBEAFE', s: 14 },
-        s:    { bg: '#FDE047', stroke: '#CA8A04', dot: '#FEF9C3', s: 13 },
-        m:    { bg: '#FB923C', stroke: '#C2410C', dot: '#FFEDD5', s: 15 },
-        l:    { bg: '#F87171', stroke: '#B91C1C', dot: '#FEE2E2', s: 17 }
-      }[size] || { bg: '#FDE047', stroke: '#CA8A04', dot: '#FEF9C3', s: 14 };
-      return `<svg width="${cfg.s}" height="${cfg.s}" viewBox="0 0 24 24" fill="none" class="inline-block shrink-0 align-middle" aria-hidden="true">
-        <circle cx="12" cy="12" r="9.5" fill="${cfg.bg}" stroke="${cfg.stroke}" stroke-width="2.2"/>
-        <circle cx="9.2" cy="9.2" r="2.2" fill="${cfg.dot}"/>
+      if (size === 'poke') {
+        return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="inline-block shrink-0 align-middle" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" fill="#60A5FA" stroke="#1D4ED8" stroke-width="2"/>
+          <circle cx="9.2" cy="9.2" r="2.2" fill="#DBEAFE"/>
+        </svg>`;
+      }
+      const gid = `omniRainbow_${size}`;
+      const dim = size === 's' ? 15 : size === 'm' ? 17 : 19;
+      return `<svg width="${dim}" height="${dim}" viewBox="0 0 24 24" fill="none" class="inline-block shrink-0 align-middle" aria-hidden="true">
+        <defs>
+          <linearGradient id="${gid}" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38BDF8"/>
+            <stop offset="28%" stop-color="#A855F7"/>
+            <stop offset="56%" stop-color="#F472B6"/>
+            <stop offset="82%" stop-color="#FB923C"/>
+            <stop offset="100%" stop-color="#FACC15"/>
+          </linearGradient>
+        </defs>
+        <circle cx="12" cy="12" r="9.8" fill="url(#${gid})" stroke="#FFFFFF" stroke-width="1.6"/>
+        <path d="M12 6.8L13.5 10.1L17.1 10.5L14.4 12.9L15.2 16.5L12 14.6L8.8 16.5L9.6 12.9L6.9 10.5L10.5 10.1L12 6.8Z" fill="#FFFBEB"/>
       </svg>`;
     };
     const shardSvg = () => `<svg class="ico-shard" viewBox="0 0 32 26" fill="none" aria-hidden="true">
@@ -361,10 +372,10 @@
     const fmtShard = n => n>=1e4?`${(n/1e4).toFixed(1)}万`:n.toLocaleString();
     const fmtAxisShard = n => n>=1e6?`${(n/1e6).toFixed(n%1e6===0?0:1)}M`:n>=1e3?`${Math.round(n/1e3)}k`:String(Math.round(n));
     const escHtml = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    const defInv = () => ({ poke: 9999, s: 999, m: 999, l: 999 });
+    const defInv = () => ({ poke: null, s: null, m: null, l: null });
     const defSeg = (id=1, endLv=70) => ({
       id, endLv, method:'candy', boostType:'mini', boostCap:0, napStart:nowLocal(),
-      candyUse: { poke:0, s:0, m:0, l:0 }, manualLocked: false
+      candyUse: { poke:null, s:null, m:null, l:null }, manualLocked: false
     });
     const defState = () => ({
       pokemonName:'', table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null,
@@ -412,20 +423,23 @@
       return {exp,candy:bUsed+nUsed,bUsed,nUsed,shards:bShards+nShards,bShards,nShards,bEndLv,nEndLv:lv,sleep:Math.ceil(exp/dailySleep()),nap:napMin(exp)};
     }
 
+    function invCap(inv, k) {
+      const v = inv?.[k];
+      return (v === null || v === undefined || v === '') ? Infinity : Math.max(0, Math.floor(+v || 0));
+    }
+
     function allocateCandy(targetEq, inv, fixed = {}) {
       const need = Math.max(0, Math.floor(targetEq));
       const use = {
-        poke: Math.min(inv.poke ?? 0, Math.max(0, Math.floor(fixed.poke ?? 0))),
-        s:    Math.min(inv.s ?? 0,    Math.max(0, Math.floor(fixed.s ?? 0))),
-        m:    Math.min(inv.m ?? 0,    Math.max(0, Math.floor(fixed.m ?? 0))),
-        l:    Math.min(inv.l ?? 0,    Math.max(0, Math.floor(fixed.l ?? 0)))
+        poke: Math.min(invCap(inv, 'poke'), Math.max(0, Math.floor(fixed.poke ?? 0))),
+        s:    Math.min(invCap(inv, 's'),    Math.max(0, Math.floor(fixed.s ?? 0))),
+        m:    Math.min(invCap(inv, 'm'),    Math.max(0, Math.floor(fixed.m ?? 0))),
+        l:    Math.min(invCap(inv, 'l'),    Math.max(0, Math.floor(fixed.l ?? 0)))
       };
-      const hasFixed = k => fixed[k] !== undefined && fixed[k] !== null;
+      const hasFixed = k => fixed[k] !== undefined && fixed[k] !== null && fixed[k] !== '';
 
-      // まず固定された分を差し引く（目標を大きく超えないよう自動調整する対象を決める）
       let rem = need - (use.poke*WEIGHT.poke + use.s*WEIGHT.s + use.m*WEIGHT.m + use.l*WEIGHT.l);
       if (rem < 0) {
-        // 固定値だけで目標を超えている場合、大きいサイズから順に削って超えないようにする
         for (const k of ['l', 'm', 's', 'poke']) {
           if (!hasFixed(k) || rem >= 0) continue;
           const over = Math.ceil((-rem) / WEIGHT[k]);
@@ -435,15 +449,13 @@
         }
       }
 
-      // 固定されていないサイズを自動配分（最小ロス優先、同ロスなら万能飴の消費を抑える）
       const order = ['l', 'm', 's', 'poke'];
       let curEq = use.poke*WEIGHT.poke + use.s*WEIGHT.s + use.m*WEIGHT.m + use.l*WEIGHT.l;
       for (const k of order) {
         if (hasFixed(k)) continue;
-        const cap = Math.max(0, (inv[k] ?? 0) - use[k]);
+        const cap = Math.max(0, invCap(inv, k) - use[k]);
         const leftNeed = Math.max(0, need - curEq);
         const w = WEIGHT[k];
-        // 目標に届かせる場合と超えない場合でロス比較（最小ロスで過剰を抑える）
         const floorCnt = Math.min(cap, Math.floor(leftNeed / w));
         const ceilCnt = Math.min(cap, Math.ceil(leftNeed / w));
         const floorEq = curEq + floorCnt * w;
@@ -451,7 +463,7 @@
         let pick = floorCnt;
         if (ceilEq >= need) {
           const floorLoss = need - floorEq;
-          const ceilLoss = (ceilEq - need) * 2; // 過剰ロスにペナルティ
+          const ceilLoss = (ceilEq - need) * 2;
           if (ceilLoss < floorLoss) pick = ceilCnt;
         }
         use[k] += pick;
@@ -463,13 +475,14 @@
     }
 
     function ensureSegCandy(seg, targetEq) {
-      if (!seg.candyUse) seg.candyUse = { poke:0, s:0, m:0, l:0 };
+      if (!seg.candyUse) seg.candyUse = { poke:null, s:null, m:null, l:null };
       if (!seg.manualLocked) {
         seg.candyUse = allocateCandy(targetEq, state.inv).use;
       } else {
-        // 在庫上限内に収める
         for (const k of ['poke','s','m','l']) {
-          seg.candyUse[k] = Math.max(0, Math.min(state.inv[k] ?? 0, Math.floor(seg.candyUse[k] || 0)));
+          const cur = seg.candyUse[k];
+          if (cur === null || cur === undefined || cur === '') continue;
+          seg.candyUse[k] = Math.max(0, Math.min(invCap(state.inv, k), Math.floor(+cur || 0)));
         }
       }
       return allocateCandy(targetEq, state.inv, seg.manualLocked ? seg.candyUse : {});
@@ -479,9 +492,18 @@
       const s = curSeg();
       const [sp, ep] = segBounds(s);
       const targetEq = sim(sp, ep, s.boostType||'mini', s.boostCap||0).candy;
-      const num = Math.max(0, Math.min(state.inv[key] ?? 0, Math.floor(+val || 0)));
+      if (val === '' || val === null || val === undefined) {
+        s.candyUse[key] = null;
+        const hasAny = ['poke','s','m','l'].some(k => s.candyUse[k] !== null && s.candyUse[k] !== '' && s.candyUse[k] !== undefined);
+        s.manualLocked = hasAny;
+        if (hasAny) {
+          s.candyUse = allocateCandy(targetEq, state.inv, s.candyUse).use;
+        }
+        render();
+        return;
+      }
+      const num = Math.max(0, Math.min(invCap(state.inv, key), Math.floor(+val || 0)));
       const fixed = { ...(s.candyUse || {}), [key]: num };
-      // 手入力したサイズ以外を自動調整し、目標を大きく超えないようにする
       const res = allocateCandy(targetEq, state.inv, fixed);
       s.candyUse = res.use;
       s.manualLocked = true;
@@ -498,7 +520,7 @@
     }
 
     function setInv(key, val) {
-      state.inv[key] = Math.max(0, Math.floor(+val || 0));
+      state.inv[key] = (val === '' || val === null || val === undefined) ? null : Math.max(0, Math.floor(+val || 0));
       state.segs.forEach((seg, i) => {
         const sp = i ? state.segs[i-1].endLv : state.startLv;
         const targetEq = sim(sp, seg.endLv, seg.boostType||'mini', seg.boostCap||0).candy;
@@ -506,7 +528,9 @@
           seg.candyUse = allocateCandy(targetEq, state.inv).use;
         } else {
           for (const k of ['poke','s','m','l']) {
-            seg.candyUse[k] = Math.min(state.inv[k] ?? 0, seg.candyUse[k] || 0);
+            if (seg.candyUse[k] !== null && seg.candyUse[k] !== '' && seg.candyUse[k] !== undefined) {
+              seg.candyUse[k] = Math.min(invCap(state.inv, k), seg.candyUse[k]);
+            }
           }
         }
       });
@@ -590,7 +614,7 @@
 
       const setIfNotFocused = (id, val) => {
         const el = document.getElementById(id);
-        if (el && document.activeElement !== el) el.value = val;
+        if (el && document.activeElement !== el) el.value = (val === null || val === undefined) ? '' : val;
       };
       setIfNotFocused('use-poke', use.poke);
       setIfNotFocused('use-s', use.s);
@@ -616,14 +640,15 @@
         { k: 'l',    label: 'L',        icon: omniCandySvg('l') }
       ];
       invBox.innerHTML = rows.map(r => {
-        const v = state.inv[r.k] ?? 0;
+        const raw = state.inv[r.k];
+        const v = (raw === null || raw === undefined) ? '' : raw;
         return `<div class="flex items-center justify-between gap-1.5 bg-[#f8fbff] border border-[#e1e8f2] rounded-lg px-2 py-1">
           <div class="flex items-center gap-1.5 font-bold text-[#1e3a5f] w-20 shrink-0">${r.icon}<span>${r.label}</span></div>
           <div class="flex items-center gap-1">
-            <button type="button" onclick="setInv('${r.k}',(state.inv.${r.k}||0)-10)" class="px-1.5 h-6 rounded bg-[#eef5ff] border border-[#cfe2ff] text-[#1971d8] font-bold text-[10px]">-10</button>
-            <input type="number" min="0" value="${v}" onchange="setInv('${r.k}',this.value)" class="w-16 h-6 px-1 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]">
-            <button type="button" onclick="setInv('${r.k}',(state.inv.${r.k}||0)+10)" class="px-1.5 h-6 rounded bg-[#eef5ff] border border-[#cfe2ff] text-[#1971d8] font-bold text-[10px]">+10</button>
-            <button type="button" onclick="setInv('${r.k}',0)" class="px-1.5 h-6 rounded bg-white border border-[#e1e8f2] text-[#6b7280] font-bold text-[10px]">0</button>
+            <button type="button" onclick="setInv('${r.k}',Math.max(0,(+state.inv.${r.k}||0)-10))" class="px-1.5 h-6 rounded bg-[#eef5ff] border border-[#cfe2ff] text-[#1971d8] font-bold text-[10px]">-10</button>
+            <input type="number" min="0" placeholder="" value="${v}" onchange="setInv('${r.k}',this.value)" class="w-16 h-6 px-1 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]">
+            <button type="button" onclick="setInv('${r.k}',(+state.inv.${r.k}||0)+10)" class="px-1.5 h-6 rounded bg-[#eef5ff] border border-[#cfe2ff] text-[#1971d8] font-bold text-[10px]">+10</button>
+            <button type="button" onclick="setInv('${r.k}',null)" class="px-1.5 h-6 rounded bg-white border border-[#e1e8f2] text-[#6b7280] font-bold text-[10px]">空</button>
           </div>
         </div>`;
       }).join('');
@@ -762,7 +787,7 @@
         const r=sim(prev,seg.endLv,seg.boostType||'mini',seg.boostCap||0);
         if(seg.method==='candy'){
           const u = ensureSegCandy(seg, r.candy).use;
-          tot.c += u.poke + u.s + u.m + u.l;
+          tot.c += (+u.poke||0) + (+u.s||0) + (+u.m||0) + (+u.l||0);
           tot.s += r.shards;
         } else if(seg.method==='sleep'){
           tot.slExp += r.exp;
