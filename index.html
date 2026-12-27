@@ -54,7 +54,10 @@
         <img src="./favicon.png" alt="" onerror="this.style.display='none'" class="w-7 h-7 rounded-full object-cover bg-[#e8f3ff]">
         <span class="font-bold text-[#1971d8]">EXP計算</span>
       </div>
-      <button type="button" onclick="resetState()" class="text-xs bg-[#eef5ff] text-[#1971d8] border border-[#cfe2ff] px-3 py-1.5 rounded-full font-bold hover:bg-[#dceaff]">リセット</button>
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openInventoryModal()" class="text-xs bg-[#fff6d6] text-[#7c5800] border border-[#f5d87a] px-3 py-1.5 rounded-full font-bold hover:bg-[#ffefb8]">アメ在庫</button>
+        <button type="button" onclick="resetState()" class="text-xs bg-[#eef5ff] text-[#1971d8] border border-[#cfe2ff] px-3 py-1.5 rounded-full font-bold hover:bg-[#dceaff]">リセット</button>
+      </div>
     </div>
   </header>
 
@@ -199,6 +202,32 @@
             </div>
           </div>
 
+          <!-- 万能アメS/M/L 自動配分＆手入力 -->
+          <div class="bg-white rounded-xl p-2.5 border border-[#e1e8f2] space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="font-bold text-[#1e3a5f]">万能アメ自動計算（S:3 / M:20 / L:100）</span>
+              <div class="flex items-center gap-1">
+                <button type="button" onclick="autoAllocateOmni()" class="px-2 py-0.5 rounded bg-[#eef5ff] border border-[#cfe2ff] text-[#1971d8] font-bold text-[10px]">自動最適化</button>
+                <button type="button" onclick="openInventoryModal()" class="px-2 py-0.5 rounded bg-[#fff6d6] border border-[#f5d87a] text-[#7c5800] font-bold text-[10px]">在庫設定</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-0.5">
+                <div class="text-[10px] font-bold text-[#6b7280]">万能S (残<span id="inv-rem-s">0</span>)</div>
+                <input id="omni-s-input" type="number" min="0" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setOmniManual('s',this.value)">
+              </label>
+              <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-0.5">
+                <div class="text-[10px] font-bold text-[#6b7280]">万能M (残<span id="inv-rem-m">0</span>)</div>
+                <input id="omni-m-input" type="number" min="0" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setOmniManual('m',this.value)">
+              </label>
+              <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-0.5">
+                <div class="text-[10px] font-bold text-[#6b7280]">万能L (残<span id="inv-rem-l">0</span>)</div>
+                <input id="omni-l-input" type="number" min="0" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setOmniManual('l',this.value)">
+              </label>
+            </div>
+            <div id="omni-status" class="flex flex-wrap justify-between items-center text-[10px] font-bold text-[#6b7280] px-0.5"></div>
+          </div>
+
           <div class="flex items-center justify-between text-[10px] text-[#6b7280] px-1">
             <span class="flex items-center gap-2 font-bold">
               <span class="inline-flex items-center gap-1 text-[#1971d8]"><span class="candy-ico-normal"></span>アメ</span>
@@ -241,6 +270,21 @@
   <div class="fixed bottom-0 inset-x-0 bg-[#f4f7fb]/95 border-t border-[#e1e8f2] p-3 flex gap-2 max-w-[640px] mx-auto">
     <button type="button" onclick="openSaveModal()" class="flex-1 h-11 bg-[#2d8cff] text-white font-extrabold rounded-full shadow hover:bg-[#1971d8]">保存</button>
     <button type="button" onclick="toggleModal(true)" class="flex-1 h-11 bg-[#eef5ff] text-[#1971d8] border border-[#cfe2ff] font-bold rounded-full shadow hover:bg-[#dceaff]">保存済み (<span id="saved-cnt">0</span>)</button>
+  </div>
+
+  <!-- アメ在庫モーダル（添付写真イメージ） -->
+  <div id="inv-modal" class="fixed inset-0 z-50 hidden bg-[#0f1c2e]/65 flex items-end sm:items-center justify-center p-2.5" onclick="if(event.target===this)closeInventoryModal()">
+    <div class="bg-[#182232] text-white w-full max-w-lg rounded-2xl p-3.5 space-y-2.5 text-xs border border-[#2c3c54] max-h-[85vh] overflow-y-auto shadow-xl">
+      <div class="flex items-center justify-between border-b border-[#2c3c54] pb-2">
+        <div class="font-extrabold text-sm tracking-wide">アメ在庫</div>
+        <button type="button" onclick="closeInventoryModal()" class="text-[#94a3b8] hover:text-white px-2 py-0.5 rounded">✕</button>
+      </div>
+      <div id="inv-rows" class="space-y-1.5"></div>
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="resetInventory()" class="px-3 py-1.5 rounded-lg bg-[#243247] text-[#cbd5e1] font-bold hover:bg-[#2f415c]">在庫リセット</button>
+        <button type="button" onclick="applyInventoryAndOptimize()" class="px-4 py-1.5 rounded-lg bg-[#2d8cff] text-white font-extrabold hover:bg-[#1971d8]">在庫で自動計算</button>
+      </div>
+    </div>
   </div>
 
   <!-- 保存用モーダル -->
@@ -304,6 +348,25 @@
     ];
     const SHARD = [0,14,18,22,27,30,34,39,44,48,50,52,55,58,61,64,67,70,74,78,82,86,90,95,100,105,111,117,123,130,136,143,151,159,167,176,185,194,204,214,225,236,248,260,273,286,300,315,330,346,362,380,399,419,440,462,485,509,534,560,588,617,648,680,714,750,787,826,867,910,955];
     const KEY = 'pksl_exp_v2';
+    const INV_KEY = 'pksl_candy_inv_v1';
+    const OMNI_VAL = { s: 3, m: 20, l: 100 };
+    const INV_ITEMS = [
+      { key: 'poke', label: '', badge: '🍬', color: '#f472b6' },
+      { key: 'omniS', label: 'S', badge: '🌈', color: '#fbbf24' },
+      { key: 'omniM', label: 'M', badge: '🌈', color: '#f59e0b' },
+      { key: 'omniL', label: 'L', badge: '🌈', color: '#ef4444' },
+      { key: 'typeS', label: 'S', badge: '🍬', color: '#ec4899' },
+      { key: 'typeM', label: 'M', badge: '🍬', color: '#db2777' },
+      { key: 'typeL', label: 'L', badge: '🍬', color: '#be185d' }
+    ];
+    const defInv = () => ({ poke: 9999, omniS: 999, omniM: 999, omniL: 999, typeS: 0, typeM: 0, typeL: 0 });
+    const loadInv = () => {
+      try { return { ...defInv(), ...JSON.parse(localStorage.getItem(INV_KEY) || '{}') }; }
+      catch { return defInv(); }
+    };
+    let inv = loadInv();
+    const saveInv = () => localStorage.setItem(INV_KEY, JSON.stringify(inv));
+
     const pad = n => String(n).padStart(2,'0');
     const nowLocal = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
     const fmtDt = d => `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -311,7 +374,8 @@
     const fmtShard = n => n>=1e4?`${(n/1e4).toFixed(1)}万`:n.toLocaleString();
     const fmtAxisShard = n => n>=1e6?`${(n/1e6).toFixed(n%1e6===0?0:1)}M`:n>=1e3?`${Math.round(n/1e3)}k`:String(Math.round(n));
     const escHtml = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-    const defState = () => ({ pokemonName:'', table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null, sleepBase:200, sleepBonus:0, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[{id:1,endLv:70,method:'candy',boostType:'mini',boostCap:0,napStart:nowLocal()}] });
+    const defSeg = (id, endLv) => ({ id, endLv, method:'candy', boostType:'mini', boostCap:0, omni:{ s:0, m:0, l:0 }, omniManual:false, napStart:nowLocal() });
+    const defState = () => ({ pokemonName:'', table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null, sleepBase:200, sleepBonus:0, miniDaily:50, miniDays:7, tab:'plan', selId:1, segs:[defSeg(1,70)] });
 
     let state = defState(), dragHandle = null, chartDragging = false;
     let lastChartInfo = null;
@@ -352,6 +416,105 @@
       return {exp,candy:bUsed+nUsed,bUsed,nUsed,shards:bShards+nShards,bShards,nShards,bEndLv,nEndLv:lv,sleep:Math.ceil(exp/dailySleep()),nap:napMin(exp)};
     }
 
+    function otherSegsOmniUsed(excludeSeg){
+      let s=0, m=0, l=0;
+      state.segs.forEach(seg=>{
+        if(seg===excludeSeg || seg.method!=='candy') return;
+        const o = seg.omni || {s:0,m:0,l:0};
+        s += o.s||0; m += o.m||0; l += o.l||0;
+      });
+      return {s,m,l};
+    }
+
+    function computeOmniAllocation(neededCandy, seg, lockedField=null, lockedVal=0){
+      const usedOther = otherSegsOmniUsed(seg);
+      const capS = Math.max(0, (inv.omniS||0) - usedOther.s);
+      const capM = Math.max(0, (inv.omniM||0) - usedOther.m);
+      const capL = Math.max(0, (inv.omniL||0) - usedOther.l);
+      const need = Math.max(0, neededCandy);
+      if (need === 0) return { s:0, m:0, l:0, totalEq:0, loss:0, pokeNeeded:0 };
+
+      let s = Math.max(0, Math.min(capS, seg.omni?.s || 0));
+      let m = Math.max(0, Math.min(capM, seg.omni?.m || 0));
+      let l = Math.max(0, Math.min(capL, seg.omni?.l || 0));
+
+      if (lockedField === 's') {
+        s = Math.max(0, Math.min(capS, lockedVal));
+        const remAfterS = Math.max(0, need - s * OMNI_VAL.s);
+        l = Math.min(capL, Math.floor(remAfterS / OMNI_VAL.l));
+        const remAfterL = Math.max(0, remAfterS - l * OMNI_VAL.l);
+        m = Math.min(capM, Math.floor(remAfterL / OMNI_VAL.m));
+        const remAfterM = remAfterL - m * OMNI_VAL.m;
+        if (remAfterM > 0 && m < capM && (m + 1) * OMNI_VAL.m - remAfterL < remAfterM) m++;
+      } else if (lockedField === 'm') {
+        m = Math.max(0, Math.min(capM, lockedVal));
+        const remAfterM = Math.max(0, need - m * OMNI_VAL.m);
+        l = Math.min(capL, Math.floor(remAfterM / OMNI_VAL.l));
+        const remAfterL = Math.max(0, remAfterM - l * OMNI_VAL.l);
+        s = Math.min(capS, Math.ceil(remAfterL / OMNI_VAL.s));
+      } else if (lockedField === 'l') {
+        l = Math.max(0, Math.min(capL, lockedVal));
+        const remAfterL = Math.max(0, need - l * OMNI_VAL.l);
+        m = Math.min(capM, Math.floor(remAfterL / OMNI_VAL.m));
+        const remAfterM = Math.max(0, remAfterL - m * OMNI_VAL.m);
+        s = Math.min(capS, Math.ceil(remAfterM / OMNI_VAL.s));
+      } else {
+        // ロス最小の自動配分（L -> M -> S で必要数に最も近く、かつ超過を最小化）
+        let best = { s:0, m:0, l:0, score:Infinity };
+        const maxL = Math.min(capL, Math.ceil(need / OMNI_VAL.l));
+        const stepL = maxL > 40 ? Math.max(1, Math.floor(maxL / 40)) : 1;
+        const candL = new Set([0, maxL]);
+        for (let i = 0; i <= maxL; i += stepL) candL.add(i);
+        for (const cl of candL) {
+          const rem1 = need - cl * OMNI_VAL.l;
+          const maxM = rem1 <= 0 ? 0 : Math.min(capM, Math.ceil(rem1 / OMNI_VAL.m));
+          const stepM = maxM > 40 ? Math.max(1, Math.floor(maxM / 40)) : 1;
+          const candM = new Set([0, maxM]);
+          for (let j = 0; j <= maxM; j += stepM) candM.add(j);
+          for (const cm of candM) {
+            const rem2 = need - cl * OMNI_VAL.l - cm * OMNI_VAL.m;
+            const cs = rem2 <= 0 ? 0 : Math.min(capS, Math.ceil(rem2 / OMNI_VAL.s));
+            const eq = cl * OMNI_VAL.l + cm * OMNI_VAL.m + cs * OMNI_VAL.s;
+            const loss = Math.max(0, eq - need);
+            const deficit = Math.max(0, need - eq);
+            const score = deficit * 100 + loss * 3 + (cl + cm + cs) * 0.01;
+            if (score < best.score) best = { s:cs, m:cm, l:cl, score };
+          }
+        }
+        s = best.s; m = best.m; l = best.l;
+      }
+
+      const totalEq = s * OMNI_VAL.s + m * OMNI_VAL.m + l * OMNI_VAL.l;
+      const loss = Math.max(0, totalEq - need);
+      const pokeNeeded = Math.max(0, need - totalEq);
+      return { s, m, l, totalEq, loss, pokeNeeded };
+    }
+
+    function ensureSegOmni(seg, neededCandy){
+      if (!seg.omni) seg.omni = { s:0, m:0, l:0 };
+      if (!seg.omniManual) {
+        const alloc = computeOmniAllocation(neededCandy, seg, null, 0);
+        seg.omni = { s:alloc.s, m:alloc.m, l:alloc.l };
+      }
+      return computeOmniAllocation(neededCandy, seg, null, 0);
+    }
+
+    function setOmniManual(field, val){
+      const s = curSeg(), [sp, ep] = segBounds(s);
+      const r = sim(sp, ep, s.boostType||'mini', s.boostCap||0);
+      const v = Math.max(0, Math.floor(+val || 0));
+      s.omniManual = true;
+      const alloc = computeOmniAllocation(r.candy, s, field, v);
+      s.omni = { s:alloc.s, m:alloc.m, l:alloc.l };
+      render();
+    }
+
+    function autoAllocateOmni(){
+      const s = curSeg();
+      s.omniManual = false;
+      render();
+    }
+
     function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.goalLv=Math.max(1,v-1);} render(); }
     function setNextExpOverride(v){ state.nextExpOverride = v === '' ? null : Math.max(0, +v || 0); render(); }
     function syncParams(){ state.sleepBase=200; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
@@ -387,11 +550,11 @@
       const mid = Math.floor((prev + last.endLv)/2);
       const id = Date.now() + Math.floor(Math.random()*1000);
       if (mid > prev && mid < last.endLv) {
-        state.segs.splice(state.segs.length-1, 0, {id, endLv:mid, method:'candy', boostType:'mini', boostCap:0, napStart:nowLocal()});
+        state.segs.splice(state.segs.length-1, 0, defSeg(id, mid));
       } else {
         state.goalLv = Math.min(70, last.endLv + 5);
         last.endLv = Math.min(69, last.endLv);
-        state.segs.push({id, endLv:state.goalLv, method:'candy', boostType:'mini', boostCap:0, napStart:nowLocal()});
+        state.segs.push(defSeg(id, state.goalLv));
       }
       state.selId = id;
       render();
@@ -430,6 +593,21 @@
       document.getElementById('opt-n-shard').textContent = cur.nShards.toLocaleString();
       document.getElementById('opt-n-lv').textContent = cur.nEndLv;
       document.getElementById('opt-tot-shard').textContent = cur.shards.toLocaleString();
+
+      const alloc = ensureSegOmni(seg, cur.candy);
+      const usedOther = otherSegsOmniUsed(seg);
+      document.getElementById('inv-rem-s').textContent = Math.max(0, (inv.omniS||0) - usedOther.s);
+      document.getElementById('inv-rem-m').textContent = Math.max(0, (inv.omniM||0) - usedOther.m);
+      document.getElementById('inv-rem-l').textContent = Math.max(0, (inv.omniL||0) - usedOther.l);
+      const sInp = document.getElementById('omni-s-input');
+      const mInp = document.getElementById('omni-m-input');
+      const lInp = document.getElementById('omni-l-input');
+      if (document.activeElement !== sInp) sInp.value = seg.omni.s;
+      if (document.activeElement !== mInp) mInp.value = seg.omni.m;
+      if (document.activeElement !== lInp) lInp.value = seg.omni.l;
+      document.getElementById('omni-status').innerHTML =
+        `<span>換算: ${alloc.totalEq.toLocaleString()} / 必要 ${cur.candy.toLocaleString()}個 (ロス ${alloc.loss}個)</span>` +
+        `<span class="${alloc.pokeNeeded>0?'text-[#ef4444]':'text-[#15803d]'}">${alloc.pokeNeeded>0?`ポケモンアメ不足 ${alloc.pokeNeeded}`:'在庫内で達成'}</span>`;
 
       const canvas = document.getElementById('candy-canvas');
       const rect = canvas.getBoundingClientRect();
@@ -536,15 +714,22 @@
       document.getElementById('m-start').style.left=sP+'%'; document.getElementById('l-start').textContent=`${state.startLv}`;
       document.getElementById('m-goal').style.left=gP+'%'; document.getElementById('l-goal').textContent=`${state.goalLv}`;
 
-      let prev=state.startLv, tot={c:0,s:0,slExp:0,n:0}, cards='';
+      let prev=state.startLv, tot={c:0,s:0,slExp:0,n:0,oS:0,oM:0,oL:0}, cards='';
       state.segs.forEach((seg,i)=>{
         const r=sim(prev,seg.endLv,seg.boostType||'mini',seg.boostCap||0);
-        seg.method==='candy'?(tot.c+=r.candy,tot.s+=r.shards):seg.method==='sleep'?(tot.slExp+=r.exp):(tot.n+=r.nap);
-        cards+=`<div onclick="state.selId=${seg.id};render()" class="w-32 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-[#2d8cff] bg-[#fff6d6]':'border-[#e1e8f2] bg-[#f8fbff]'}"><div class="font-extrabold text-[#1e3a5f]">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-[#6b7280] mt-1 flex items-center gap-1 flex-wrap">${seg.method==='candy'?`${candySvg('normal')}${r.candy} ${shardSvg()}${fmtShard(r.shards)}`:seg.method==='sleep'?fmtSleep(r.exp):fmtDur(r.nap)}</div></div>`;
+        if(seg.method==='candy'){
+          tot.c+=r.candy; tot.s+=r.shards;
+          const alloc=ensureSegOmni(seg,r.candy);
+          tot.oS+=seg.omni.s; tot.oM+=seg.omni.m; tot.oL+=seg.omni.l;
+          cards+=`<div onclick="state.selId=${seg.id};render()" class="w-36 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-[#2d8cff] bg-[#fff6d6]':'border-[#e1e8f2] bg-[#f8fbff]'}"><div class="font-extrabold text-[#1e3a5f]">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-[#6b7280] mt-1 flex items-center gap-1 flex-wrap">${candySvg('normal')}${r.candy} ${shardSvg()}${fmtShard(r.shards)}</div><div class="text-[10px] text-[#1971d8] font-bold mt-0.5">S${seg.omni.s}/M${seg.omni.m}/L${seg.omni.l}${alloc.pokeNeeded>0?` (残${alloc.pokeNeeded})`:''}</div></div>`;
+        } else {
+          seg.method==='sleep'?(tot.slExp+=r.exp):(tot.n+=r.nap);
+          cards+=`<div onclick="state.selId=${seg.id};render()" class="w-36 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-[#2d8cff] bg-[#fff6d6]':'border-[#e1e8f2] bg-[#f8fbff]'}"><div class="font-extrabold text-[#1e3a5f]">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-[#6b7280] mt-1 flex items-center gap-1 flex-wrap">${seg.method==='sleep'?fmtSleep(r.exp):fmtDur(r.nap)}</div></div>`;
+        }
         prev=seg.endLv;
       });
       document.getElementById('seg-cards').innerHTML=cards;
-      document.getElementById('plan-sum').innerHTML=`<span class="inline-flex items-center gap-1">${candySvg('normal')}${tot.c.toLocaleString()}個</span><span class="inline-flex items-center gap-1">${shardSvg()}${fmtShard(tot.s)}</span><span>睡眠 ${fmtSleep(tot.slExp)}</span><span>おひるね ${fmtDur(tot.n)}</span>`;
+      document.getElementById('plan-sum').innerHTML=`<span class="inline-flex items-center gap-1">${candySvg('normal')}${tot.c.toLocaleString()}個</span><span class="text-[#1971d8]">万能 S${tot.oS}/M${tot.oM}/L${tot.oL}</span><span class="inline-flex items-center gap-1">${shardSvg()}${fmtShard(tot.s)}</span><span>睡眠 ${fmtSleep(tot.slExp)}</span><span>おひるね ${fmtDur(tot.n)}</span>`;
 
       const s=curSeg(), si=state.segs.indexOf(s), sp=si?state.segs[si-1].endLv:state.startLv, sr=sim(sp,s.endLv,s.boostType||'mini',s.boostCap||0);
       document.getElementById('edit-title').textContent=`区間${si+1} (Lv${sp}→${s.endLv})`; document.getElementById('edit-exp').textContent=`${sr.exp.toLocaleString()} EXP`;
@@ -572,14 +757,60 @@
       document.getElementById('mini-daily').value=state.miniDaily; document.getElementById('mini-days').value=state.miniDays;
       document.getElementById('mini-cap-label').textContent=`上限 ${cap.toLocaleString()}個`;
       const nR=sim(state.startLv,state.goalLv,'mini',0), mR=sim(state.startLv,state.goalLv,'mini',cap), fR=sim(state.startLv,state.goalLv,'full',1e9);
+      const nAlloc=computeOmniAllocation(nR.candy, {omni:{s:0,m:0,l:0}}, null, 0);
       document.getElementById('cost-rows').innerHTML=[
-        ['通常アメ',`${nR.candy.toLocaleString()}個`,fmtShard(nR.shards),'節約'],
+        ['通常アメ',`${nR.candy.toLocaleString()}個`,fmtShard(nR.shards),`S${nAlloc.s}/M${nAlloc.m}/L${nAlloc.l}`],
         [`ミニ飴ブ(${state.miniDaily}×${state.miniDays})`,`${mR.candy.toLocaleString()}個`,fmtShard(mR.shards),`ブ${mR.bUsed}個`],
         ['ガチ飴ブ',`${fR.candy.toLocaleString()}個`,fmtShard(fR.shards),'5倍'],
         ['睡眠',fmtSleep(nR.exp),'0',`${Math.round(dailySleep())}/日`],
-        ['おひるね',fmtDur(nR.nap),'0','券ON']
+        ['おひるね',fmtDur(nR.nap),'0','600/日']
       ].map(r=>`<tr><td class="py-2 px-2 font-bold">${r[0]}</td><td class="text-right px-2 font-extrabold">${r[1]}</td><td class="text-right px-2">${r[2]}</td><td class="text-right px-2 text-[#6b7280]">${r[3]}</td></tr>`).join('');
       document.getElementById('saved-cnt').textContent=plans().length;
+    }
+
+    function openInventoryModal(){
+      renderInventoryRows();
+      document.getElementById('inv-modal').classList.remove('hidden');
+    }
+    function closeInventoryModal(){
+      document.getElementById('inv-modal').classList.add('hidden');
+    }
+    function renderInventoryRows(){
+      document.getElementById('inv-rows').innerHTML = INV_ITEMS.map(it => {
+        const val = inv[it.key] ?? 0;
+        return `<div class="flex items-center justify-between gap-1.5 bg-[#202d42] border border-[#2f415c] rounded-xl px-2.5 py-1.5">
+          <div class="flex items-center gap-1.5 min-w-[54px]">
+            <span class="text-base leading-none">${it.badge}</span>
+            <span class="font-extrabold text-xs" style="color:${it.color}">${it.label}</span>
+          </div>
+          <div class="flex items-center gap-1 flex-1 justify-end">
+            <button type="button" onclick="stepInv('${it.key}',-10)" class="px-1.5 h-7 rounded bg-[#182232] border border-[#3a4f6e] text-[#cbd5e1] font-bold">-10</button>
+            <button type="button" onclick="stepInv('${it.key}',-1)" class="w-7 h-7 rounded bg-[#182232] border border-[#3a4f6e] text-[#cbd5e1] font-bold">∨</button>
+            <input type="number" min="0" value="${val}" onchange="setInvVal('${it.key}',this.value)" class="w-16 h-7 text-center bg-[#121926] border border-[#475f82] rounded font-extrabold text-white">
+            <button type="button" onclick="stepInv('${it.key}',1)" class="w-7 h-7 rounded bg-[#182232] border border-[#3a4f6e] text-[#cbd5e1] font-bold">∧</button>
+            <button type="button" onclick="stepInv('${it.key}',10)" class="px-1.5 h-7 rounded bg-[#182232] border border-[#3a4f6e] text-[#cbd5e1] font-bold">+10</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function stepInv(key, delta){
+      inv[key] = Math.max(0, (inv[key] || 0) + delta);
+      saveInv();
+      renderInventoryRows();
+    }
+    function setInvVal(key, val){
+      inv[key] = Math.max(0, Math.floor(+val || 0));
+      saveInv();
+    }
+    function resetInventory(){
+      inv = defInv();
+      saveInv();
+      renderInventoryRows();
+    }
+    function applyInventoryAndOptimize(){
+      state.segs.forEach(s => { s.omniManual = false; });
+      closeInventoryModal();
+      render();
     }
 
     const plans = () => {
