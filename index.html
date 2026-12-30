@@ -216,10 +216,9 @@
 
     const defSeg=(id,endLv)=>({id,endLv,method:'candy',bType:'mini',bCap:0,napStart:nowLocal(),use:{poke:null,s:null,m:null,l:null},locked:false});
     const defState=()=>({name:'',table:1.0,nature:1.0,start:15,goal:70,nextOv:null,bonus:0,mDaily:50,mDays:7,tab:'plan',sel:1,invOpen:true,inv:{poke:null,s:null,m:null,l:null},segs:[defSeg(1,70)]});
-    let S=defState(), drag=null, chartDrag=false, chartMeta=null;
-    let loadedPlanId=null, loadedPlanSnap=null;
+    let S=defState(), loadedId=null, loadedSnap='', drag=null, chartDrag=false, chartMeta=null;
+    const snapOf=d=>{const c=structuredClone(d);c.tab='plan';return JSON.stringify(c);};
 
-    const snapState=d=>{const c=structuredClone(d);c.tab='plan';c.sel=1;return JSON.stringify(c);};
     const baseExp=lv=>lv>=70?0:Math.round(EXP[lv]*S.table);
     const curNext=()=>S.nextOv!==null?S.nextOv:baseExp(S.start);
     const rangeExp=(a,b)=>{if(a>=b)return 0;let s=a===S.start?curNext():baseExp(a);for(let i=a+1;i<b;i++)s+=baseExp(i);return s;};
@@ -264,7 +263,7 @@
     function delSeg(){if(S.segs.length<=1)return;const i=S.segs.indexOf(cur());S.segs.splice(i,1);S.segs.at(-1).endLv=S.goal;S.sel=S.segs[Math.max(0,i-1)].id;render();}
     function setBoostFromCandy(v){const s=cur(),[a,b]=bounds(s),max=sim(a,b,s.bType,1e9).bUsed;s.bCap=Math.max(0,Math.min(max,v|0));s.locked=false;render();}
     function setBoostFromNormal(v){const s=cur(),[a,b]=bounds(s),max=sim(a,b,s.bType,1e9).bUsed;let best=0,bd=1e9;for(let i=0;i<=max;i++){const d=Math.abs(sim(a,b,s.bType,i).nUsed-(v|0));if(d<=bd){bd=d;best=i;}}s.bCap=best;s.locked=false;render();}
-    function resetAll(){S=defState();loadedPlanId=null;loadedPlanSnap=null;render();}
+    function resetAll(){S=defState();loadedId=null;loadedSnap='';render();}
 
     function render(){
       S.segs.at(-1).endLv=S.goal;
@@ -351,45 +350,28 @@
     }
 
     const plans=()=>{try{return JSON.parse(localStorage.getItem(STORAGE)||'[]');}catch{return[];}};
-    function writePlan(id,name){
-      const data=structuredClone(S); data.name=name;
-      const entry={id,title:(name?name+' ':'')+`Lv${S.start}→${S.goal}`,d:data};
-      const list=plans().filter(x=>x.id!==id);
-      list.unshift(entry);
-      localStorage.setItem(STORAGE,JSON.stringify(list));
-      loadedPlanId=id; loadedPlanSnap=snapState(data);
-    }
     function savePlan(){
-      const p=plans();
-      const existing=loadedPlanId!=null?p.find(x=>x.id===loadedPlanId):null;
-      const changed=!existing||snapState(S)!==loadedPlanSnap;
-      if(existing&&changed){
-        const m=document.getElementById('modal');
-        m.classList.remove('hidden');
-        document.getElementById('modal-body').innerHTML=`<div class="font-bold text-sm">保存済みプランが変更されています</div><div class="text-[var(--mut)]">${esc(existing.title)} を上書き保存しますか？</div><div class="flex gap-2 pt-1"><button onclick="commitSave(true)" class="flex-1 py-2 rounded-lg bg-[var(--acc)] text-white font-bold">上書き保存</button><button onclick="commitSave(false)" class="flex-1 py-2 rounded-lg box2 font-bold">新規保存</button><button onclick="openModal(false)" class="px-3 py-2 rounded-lg box2 text-[var(--mut)]">中止</button></div>`;
-        return;
+      const p=plans(),existing=loadedId!=null?p.find(x=>x.id===loadedId):null;
+      let overwrite=false;
+      if(existing&&snapOf(S)!==loadedSnap){
+        const choice=prompt('保存済みプランが変更されています。\n上書き保存: ok / 新規保存: new', 'ok');
+        if(choice===null)return;
+        overwrite=choice.trim().toLowerCase()!=='new';
       }
-      const name=(prompt('ポケモン名（任意）',S.name)??S.name).trim();
-      writePlan(existing?existing.id:Date.now(),name);
-      render();
+      const name=prompt('ポケモン名（任意）',S.name)??S.name;
+      S.name=name.trim();
+      const title=(S.name?S.name+' ':'')+`Lv${S.start}→${S.goal}`,data=structuredClone(S);
+      if(overwrite&&existing){
+        existing.title=title;existing.d=data;
+      }else{
+        loadedId=Date.now();
+        p.unshift({id:loadedId,title,d:data});
+      }
+      loadedSnap=snapOf(S);
+      localStorage.setItem(STORAGE,JSON.stringify(p));render();
     }
-    function commitSave(overwrite){
-      const existing=loadedPlanId!=null?plans().find(x=>x.id===loadedPlanId):null;
-      const defName=overwrite&&existing?(existing.d?.name??S.name):S.name;
-      const name=(prompt('ポケモン名（任意）',defName)??defName).trim();
-      writePlan(overwrite&&existing?existing.id:Date.now(),name);
-      openModal(false);
-      render();
-    }
-    function restorePlan(id){
-      const found=plans().find(z=>z.id===id); if(!found)return;
-      S=structuredClone(found.d);
-      loadedPlanId=found.id;
-      loadedPlanSnap=snapState(found.d);
-      openModal(false);
-      render();
-    }
-    function openModal(open){const m=document.getElementById('modal');m.classList.toggle('hidden',!open);if(!open)return;const p=plans();document.getElementById('modal-body').innerHTML=p.length?p.map(x=>`<div class="flex justify-between items-center py-1.5 border-b border-[var(--line)]"><span class="font-bold truncate">${esc(x.title)}</span><div class="flex gap-1"><button onclick="restorePlan(${x.id})" class="px-2 py-1 rounded bg-[var(--acc)] text-white">復元</button><button onclick="if(loadedPlanId===${x.id}){loadedPlanId=null;loadedPlanSnap=null;}localStorage.setItem(STORAGE,JSON.stringify(plans().filter(z=>z.id!==${x.id})));openModal(true);render()" class="px-2 py-1 rounded bg-red-950 text-red-300">削除</button></div></div>`).join(''):'<div class="text-center text-[var(--mut)] py-4">保存なし</div>';}
+    function restoreSaved(id){const x=plans().find(z=>z.id===id);if(!x)return;S=structuredClone(x.d);loadedId=x.id;loadedSnap=snapOf(S);openModal(false);render();}
+    function openModal(open){const m=document.getElementById('modal');m.classList.toggle('hidden',!open);if(!open)return;const p=plans();document.getElementById('modal-body').innerHTML=p.length?p.map(x=>`<div class="flex justify-between items-center py-1.5 border-b border-[var(--line)]"><span class="font-bold truncate">${esc(x.title)}</span><div class="flex gap-1"><button onclick="restoreSaved(${x.id})" class="px-2 py-1 rounded bg-[var(--acc)] text-white">復元</button><button onclick="if(loadedId===${x.id}){loadedId=null;loadedSnap='';}localStorage.setItem(STORAGE,JSON.stringify(plans().filter(z=>z.id!==${x.id})));openModal(true);render()" class="px-2 py-1 rounded bg-red-950 text-red-300">削除</button></div></div>`).join(''):'<div class="text-center text-[var(--mut)] py-4">保存なし</div>';}
 
     document.querySelectorAll('#tbl-btns button').forEach(b=>b.onclick=()=>{S.table=+b.dataset.v;S.nextOv=null;S.segs.forEach(s=>s.locked=false);render();});
     document.querySelectorAll('#nat-btns button').forEach(b=>b.onclick=()=>{S.nature=+b.dataset.v;S.segs.forEach(s=>s.locked=false);render();});
