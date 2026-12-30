@@ -184,28 +184,12 @@
   </main>
 
   <div class="fixed bottom-0 inset-x-0 bg-[#0d1526]/95 border-t border-[var(--line)] p-2.5 flex gap-2 max-w-[640px] mx-auto">
-    <button onclick="onSaveClick()" class="flex-1 h-10 rounded-full bg-[var(--acc)] text-white font-extrabold">保存</button>
+    <button onclick="savePlan()" class="flex-1 h-10 rounded-full bg-[var(--acc)] text-white font-extrabold">保存</button>
     <button onclick="openModal(true)" class="flex-1 h-10 rounded-full box2 font-bold">保存済み (<span id="saved-n">0</span>)</button>
   </div>
 
   <div id="modal" class="fixed inset-0 z-40 hidden bg-black/60 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)openModal(false)">
     <div id="modal-body" class="box w-full max-w-md rounded-2xl p-3 space-y-2 max-h-[75vh] overflow-y-auto"></div>
-  </div>
-
-  <div id="save-modal" class="fixed inset-0 z-50 hidden bg-black/65 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)closeSaveModal()">
-    <div class="box w-full max-w-md rounded-2xl p-4 space-y-3">
-      <div id="save-heading" class="font-bold text-sm">プランを保存</div>
-      <p id="save-msg" class="text-[var(--mut)] leading-relaxed"></p>
-      <label class="block space-y-1">
-        <span class="text-[var(--mut)]">ポケモン名（任意）</span>
-        <input id="save-name" type="text" maxlength="30" class="w-full h-9 px-3 box2 rounded-lg font-bold" placeholder="例: カイリュー">
-      </label>
-      <div class="flex gap-2 justify-end pt-1">
-        <button onclick="closeSaveModal()" class="px-3 py-1.5 rounded-lg box2 font-bold">キャンセル</button>
-        <button id="btn-overwrite" onclick="commitSave(true)" class="hidden px-3 py-1.5 rounded-lg bg-amber-600 text-white font-bold">上書き保存</button>
-        <button onclick="commitSave(false)" class="px-4 py-1.5 rounded-lg bg-[var(--acc)] text-white font-extrabold">新規保存</button>
-      </div>
-    </div>
   </div>
 
   <script>
@@ -233,20 +217,9 @@
     const defSeg=(id,endLv)=>({id,endLv,method:'candy',bType:'mini',bCap:0,napStart:nowLocal(),use:{poke:null,s:null,m:null,l:null},locked:false});
     const defState=()=>({name:'',table:1.0,nature:1.0,start:15,goal:70,nextOv:null,bonus:0,mDaily:50,mDays:7,tab:'plan',sel:1,invOpen:true,inv:{poke:null,s:null,m:null,l:null},segs:[defSeg(1,70)]});
     let S=defState(), drag=null, chartDrag=false, chartMeta=null;
-    let loadedPlanId=null, loadedSnapshot='';
+    let loadedPlanId=null, loadedPlanSnap=null;
 
-    const normalizeForCompare = d => {
-      const c = structuredClone(d);
-      c.tab = 'plan';
-      c.sel = null;
-      (c.segs || []).forEach(s => { delete s.napStart; });
-      return JSON.stringify(c);
-    };
-    const isLoadedPlanModified = () => {
-      if (loadedPlanId == null) return false;
-      return plans().some(x => x.id === loadedPlanId) && normalizeForCompare(S) !== loadedSnapshot;
-    };
-
+    const snapState=d=>{const c=structuredClone(d);c.tab='plan';c.sel=1;return JSON.stringify(c);};
     const baseExp=lv=>lv>=70?0:Math.round(EXP[lv]*S.table);
     const curNext=()=>S.nextOv!==null?S.nextOv:baseExp(S.start);
     const rangeExp=(a,b)=>{if(a>=b)return 0;let s=a===S.start?curNext():baseExp(a);for(let i=a+1;i<b;i++)s+=baseExp(i);return s;};
@@ -291,7 +264,7 @@
     function delSeg(){if(S.segs.length<=1)return;const i=S.segs.indexOf(cur());S.segs.splice(i,1);S.segs.at(-1).endLv=S.goal;S.sel=S.segs[Math.max(0,i-1)].id;render();}
     function setBoostFromCandy(v){const s=cur(),[a,b]=bounds(s),max=sim(a,b,s.bType,1e9).bUsed;s.bCap=Math.max(0,Math.min(max,v|0));s.locked=false;render();}
     function setBoostFromNormal(v){const s=cur(),[a,b]=bounds(s),max=sim(a,b,s.bType,1e9).bUsed;let best=0,bd=1e9;for(let i=0;i<=max;i++){const d=Math.abs(sim(a,b,s.bType,i).nUsed-(v|0));if(d<=bd){bd=d;best=i;}}s.bCap=best;s.locked=false;render();}
-    function resetAll(){S=defState();loadedPlanId=null;loadedSnapshot='';render();}
+    function resetAll(){S=defState();loadedPlanId=null;loadedPlanSnap=null;render();}
 
     function render(){
       S.segs.at(-1).endLv=S.goal;
@@ -378,53 +351,45 @@
     }
 
     const plans=()=>{try{return JSON.parse(localStorage.getItem(STORAGE)||'[]');}catch{return[];}};
-    const savePlans=p=>localStorage.setItem(STORAGE,JSON.stringify(p));
-    const makeTitle=()=>((S.name=document.getElementById('save-name').value.trim())?S.name+' ':'')+`Lv${S.start}→${S.goal}`;
-
-    function onSaveClick(){
-      const modified=isLoadedPlanModified();
-      const target=plans().find(x=>x.id===loadedPlanId);
-      document.getElementById('save-name').value=S.name||'';
-      document.getElementById('save-heading').textContent=modified?'保存済みプランが変更されています':'プランを保存';
-      document.getElementById('save-msg').textContent=modified
-        ?`「${target.title}」を上書き保存するか、新規保存するか選んでください。`
-        :'新しいプランとして保存します。';
-      document.getElementById('btn-overwrite').classList.toggle('hidden',!modified);
-      document.getElementById('save-modal').classList.remove('hidden');
-      setTimeout(()=>document.getElementById('save-name').focus(),30);
+    function writePlan(id,name){
+      const data=structuredClone(S); data.name=name;
+      const entry={id,title:(name?name+' ':'')+`Lv${S.start}→${S.goal}`,d:data};
+      const list=plans().filter(x=>x.id!==id);
+      list.unshift(entry);
+      localStorage.setItem(STORAGE,JSON.stringify(list));
+      loadedPlanId=id; loadedPlanSnap=snapState(data);
     }
-    function closeSaveModal(){document.getElementById('save-modal').classList.add('hidden');}
-    function commitSave(overwrite){
-      const title=makeTitle(),p=plans(),snap=structuredClone(S);
-      if(overwrite&&loadedPlanId!=null){
-        const idx=p.findIndex(x=>x.id===loadedPlanId);
-        if(idx>=0){p[idx]={...p[idx],title,d:snap};savePlans(p);loadedSnapshot=normalizeForCompare(S);}
-      }else{
-        const id=Date.now();
-        p.unshift({id,title,d:snap});
-        savePlans(p);
-        loadedPlanId=id;
-        loadedSnapshot=normalizeForCompare(S);
+    function savePlan(){
+      const p=plans();
+      const existing=loadedPlanId!=null?p.find(x=>x.id===loadedPlanId):null;
+      const changed=!existing||snapState(S)!==loadedPlanSnap;
+      if(existing&&changed){
+        const m=document.getElementById('modal');
+        m.classList.remove('hidden');
+        document.getElementById('modal-body').innerHTML=`<div class="font-bold text-sm">保存済みプランが変更されています</div><div class="text-[var(--mut)]">${esc(existing.title)} を上書き保存しますか？</div><div class="flex gap-2 pt-1"><button onclick="commitSave(true)" class="flex-1 py-2 rounded-lg bg-[var(--acc)] text-white font-bold">上書き保存</button><button onclick="commitSave(false)" class="flex-1 py-2 rounded-lg box2 font-bold">新規保存</button><button onclick="openModal(false)" class="px-3 py-2 rounded-lg box2 text-[var(--mut)]">中止</button></div>`;
+        return;
       }
-      closeSaveModal();
+      const name=(prompt('ポケモン名（任意）',S.name)??S.name).trim();
+      writePlan(existing?existing.id:Date.now(),name);
       render();
     }
-    function restorePlan(id){
-      const item=plans().find(z=>z.id===id);
-      if(!item)return;
-      S={...defState(),...structuredClone(item.d)};
-      loadedPlanId=item.id;
-      loadedSnapshot=normalizeForCompare(S);
+    function commitSave(overwrite){
+      const existing=loadedPlanId!=null?plans().find(x=>x.id===loadedPlanId):null;
+      const defName=overwrite&&existing?(existing.d?.name??S.name):S.name;
+      const name=(prompt('ポケモン名（任意）',defName)??defName).trim();
+      writePlan(overwrite&&existing?existing.id:Date.now(),name);
       openModal(false);
       render();
     }
-    function deletePlan(id){
-      savePlans(plans().filter(z=>z.id!==id));
-      if(loadedPlanId===id){loadedPlanId=null;loadedSnapshot='';}
-      openModal(true);
+    function restorePlan(id){
+      const found=plans().find(z=>z.id===id); if(!found)return;
+      S=structuredClone(found.d);
+      loadedPlanId=found.id;
+      loadedPlanSnap=snapState(found.d);
+      openModal(false);
       render();
     }
-    function openModal(open){const m=document.getElementById('modal');m.classList.toggle('hidden',!open);if(!open)return;const p=plans();document.getElementById('modal-body').innerHTML=p.length?p.map(x=>`<div class="flex justify-between items-center py-1.5 border-b border-[var(--line)]"><span class="font-bold truncate">${esc(x.title)}${x.id===loadedPlanId?' <span class="text-[10px] text-[#60a5fa]">(読込中)</span>':''}</span><div class="flex gap-1"><button onclick="restorePlan(${x.id})" class="px-2 py-1 rounded bg-[var(--acc)] text-white">復元</button><button onclick="deletePlan(${x.id})" class="px-2 py-1 rounded bg-red-950 text-red-300">削除</button></div></div>`).join(''):'<div class="text-center text-[var(--mut)] py-4">保存なし</div>';}
+    function openModal(open){const m=document.getElementById('modal');m.classList.toggle('hidden',!open);if(!open)return;const p=plans();document.getElementById('modal-body').innerHTML=p.length?p.map(x=>`<div class="flex justify-between items-center py-1.5 border-b border-[var(--line)]"><span class="font-bold truncate">${esc(x.title)}</span><div class="flex gap-1"><button onclick="restorePlan(${x.id})" class="px-2 py-1 rounded bg-[var(--acc)] text-white">復元</button><button onclick="if(loadedPlanId===${x.id}){loadedPlanId=null;loadedPlanSnap=null;}localStorage.setItem(STORAGE,JSON.stringify(plans().filter(z=>z.id!==${x.id})));openModal(true);render()" class="px-2 py-1 rounded bg-red-950 text-red-300">削除</button></div></div>`).join(''):'<div class="text-center text-[var(--mut)] py-4">保存なし</div>';}
 
     document.querySelectorAll('#tbl-btns button').forEach(b=>b.onclick=()=>{S.table=+b.dataset.v;S.nextOv=null;S.segs.forEach(s=>s.locked=false);render();});
     document.querySelectorAll('#nat-btns button').forEach(b=>b.onclick=()=>{S.nature=+b.dataset.v;S.segs.forEach(s=>s.locked=false);render();});
