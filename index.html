@@ -283,14 +283,15 @@
   <!-- 保存用モーダル -->
   <div id="save-modal" class="fixed inset-0 z-50 hidden bg-[#1e3a5f]/40 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)closeSaveModal()">
     <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-3 text-xs border border-[#e1e8f2]">
-      <div class="font-extrabold text-sm text-[#1e3a5f]">プランを保存</div>
+      <div class="font-extrabold text-sm text-[#1e3a5f]" id="save-modal-title">プランを保存</div>
       <label class="block space-y-1">
         <span class="text-[#6b7280] font-bold">ポケモン名（任意）</span>
         <input id="pokemon-name-input" type="text" maxlength="30" placeholder="例: カイリュー、ニンフィア" class="w-full h-10 px-3 border border-[#cfd8e3] rounded-xl font-bold focus:outline-none focus:border-[#2d8cff]">
       </label>
       <div class="flex gap-2 justify-end">
         <button type="button" onclick="closeSaveModal()" class="px-4 py-2 rounded-xl border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] font-bold">キャンセル</button>
-        <button type="button" onclick="savePlan()" class="px-5 py-2 rounded-xl bg-[#2d8cff] text-white font-extrabold">保存する</button>
+        <button type="button" id="save-overwrite-btn" onclick="savePlan(true)" class="hidden px-4 py-2 rounded-xl border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] font-extrabold">上書き保存</button>
+        <button type="button" id="save-submit-btn" onclick="savePlan(false)" class="px-5 py-2 rounded-xl bg-[#2d8cff] text-white font-extrabold">保存する</button>
       </div>
     </div>
   </div>
@@ -390,7 +391,6 @@
       candyUse: { poke:null, s:null, m:null, l:null }, manualLocked: false
     });
     const defState = () => ({
-      savedPlanId: null,
       pokemonName:'', table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null,
       sleepBase:200, sleepBonus:0, miniDaily:50, miniDays:7, tab:'plan', selId:1,
       inv: defInv(), invOpen: true,
@@ -399,6 +399,7 @@
 
     let state = defState(), dragHandle = null, chartDragging = false;
     let lastChartInfo = null;
+    let activePlanId = null;
     const baseNextExp = lv => lv >= 70 ? 0 : Math.round(EXP[lv] * state.table);
     const curNextExp = () => state.nextExpOverride !== null && state.nextExpOverride !== '' ? Math.max(0, +state.nextExpOverride) : baseNextExp(state.startLv);
     const rangeExp = (a,b) => {
@@ -453,7 +454,7 @@
 
       let rem = need - (use.poke*WEIGHT.poke + use.s*WEIGHT.s + use.m*WEIGHT.m + use.l*WEIGHT.l);
       if (rem < 0) {
-        for (const k of ['s', 'l', 'm', 'poke']) {
+        for (const k of ['l', 'm', 's', 'poke']) {
           if (!hasFixed(k) || rem >= 0) continue;
           const over = Math.ceil((-rem) / WEIGHT[k]);
           const dec = Math.min(use[k], over);
@@ -462,25 +463,93 @@
         }
       }
 
-      const order = ['s', 'l', 'm', 'poke'];
-      let curEq = use.poke*WEIGHT.poke + use.s*WEIGHT.s + use.m*WEIGHT.m + use.l*WEIGHT.l;
-      for (const k of order) {
-        if (hasFixed(k)) continue;
-        const cap = Math.max(0, invCap(inv, k) - use[k]);
-        const leftNeed = Math.max(0, need - curEq);
-        const w = WEIGHT[k];
-        const floorCnt = Math.min(cap, Math.floor(leftNeed / w));
-        const ceilCnt = Math.min(cap, Math.ceil(leftNeed / w));
-        const floorEq = curEq + floorCnt * w;
-        const ceilEq = curEq + ceilCnt * w;
-        let pick = floorCnt;
-        if (ceilEq >= need) {
-          const floorLoss = need - floorEq;
-          const ceilLoss = (ceilEq - need) * 2;
-          if (ceilLoss < floorLoss) pick = ceilCnt;
+      const curEqBase = use.poke*WEIGHT.poke + use.s*WEIGHT.s + use.m*WEIGHT.m + use.l*WEIGHT.l;
+      const freeKeys = ['s', 'm', 'l', 'poke'].filter(k => !hasFixed(k));
+      const capS = freeKeys.includes('s') ? Math.max(0, invCap(inv, 's') - use.s) : 0;
+      const capM = freeKeys.includes('m') ? Math.max(0, invCap(inv, 'm') - use.m) : 0;
+      const capL = freeKeys.includes('l') ? Math.max(0, invCap(inv, 'l') - use.l) : 0;
+      const capP = freeKeys.includes('poke') ? Math.max(0, invCap(inv, 'poke') - use.poke) : 0;
+
+      if (freeKeys.length > 0 && curEqBase < need) {
+        const finiteCaps = freeKeys.every(k => Number.isFinite(invCap(inv, k)));
+        if (finiteCaps) {
+          const maxAdd = capS*WEIGHT.s + capM*WEIGHT.m + capL*WEIGHT.l + capP*WEIGHT.poke;
+          if (curEqBase + maxAdd <= need) {
+            use.s += capS; use.m += capM; use.l += capL; use.poke += capP;
+          } else {
+            let best = null;
+            const lLimit = Math.min(capL, Math.ceil((need - curEqBase) / WEIGHT.l));
+            const mLimit = Math.min(capM, Math.ceil((need - curEqBase) / WEIGHT.m));
+            for (let l = 0; l <= lLimit; l++) {
+              for (let m = 0; m <= mLimit; m++) {
+                const remAfterLM = need - curEqBase - l*WEIGHT.l - m*WEIGHT.m;
+                let s = 0, p = 0;
+                if (remAfterLM > 0) {
+                  if (freeKeys.includes('s')) {
+                    const maxSForRem = Math.ceil(remAfterLM / WEIGHT.s);
+                    s = Math.min(capS, maxSForRem);
+                    const remAfterS = remAfterLM - s*WEIGHT.s;
+                    if (remAfterS > 0 && freeKeys.includes('poke')) {
+                      p = Math.min(capP, Math.ceil(remAfterS / WEIGHT.poke));
+                    }
+                  } else if (freeKeys.includes('poke')) {
+                    p = Math.min(capP, Math.ceil(remAfterLM / WEIGHT.poke));
+                  }
+                }
+                const totalEq = curEqBase + l*WEIGHT.l + m*WEIGHT.m + s*WEIGHT.s + p*WEIGHT.poke;
+                if (totalEq < need) continue;
+                const loss = totalEq - need;
+                const totalCount = l + m + s + p;
+                const cand = { loss, s, totalCount, l, m, p };
+                if (
+                  !best ||
+                  cand.loss < best.loss ||
+                  (cand.loss === best.loss && cand.s > best.s) ||
+                  (cand.loss === best.loss && cand.s === best.s && cand.totalCount < best.totalCount) ||
+                  (cand.loss === best.loss && cand.s === best.s && cand.totalCount === best.totalCount && cand.l < best.l)
+                ) {
+                  best = cand;
+                }
+              }
+            }
+            if (best) {
+              use.l += best.l; use.m += best.m; use.s += best.s; use.poke += best.p;
+            }
+          }
+        } else {
+          let best = null;
+          const lMax = freeKeys.includes('l') ? Math.ceil((need - curEqBase) / WEIGHT.l) : 0;
+          const mMax = freeKeys.includes('m') ? Math.ceil((need - curEqBase) / WEIGHT.m) : 0;
+          for (let l = 0; l <= lMax; l++) {
+            for (let m = 0; m <= mMax; m++) {
+              const remAfterLM = need - curEqBase - l*WEIGHT.l - m*WEIGHT.m;
+              let s = 0, p = 0;
+              if (remAfterLM > 0) {
+                if (freeKeys.includes('s')) {
+                  s = Math.ceil(remAfterLM / WEIGHT.s);
+                } else if (freeKeys.includes('poke')) {
+                  p = Math.ceil(remAfterLM / WEIGHT.poke);
+                }
+              }
+              const totalEq = curEqBase + l*WEIGHT.l + m*WEIGHT.m + s*WEIGHT.s + p*WEIGHT.poke;
+              if (totalEq < need) continue;
+              const loss = totalEq - need;
+              const totalCount = l + m + s + p;
+              const cand = { loss, s, totalCount, l, m, p };
+              if (
+                !best ||
+                cand.loss < best.loss ||
+                (cand.loss === best.loss && cand.s > best.s) ||
+                (cand.loss === best.loss && cand.s === best.s && cand.totalCount < best.totalCount)
+              ) {
+                best = cand;
+              }
+            }
+          }
+          if (best) {
+            use.l += best.l; use.m += best.m; use.s += best.s; use.poke += best.p;
+          }
         }
-        use[k] += pick;
-        curEq += pick * w;
       }
 
       const eq = use.poke*WEIGHT.poke + use.s*WEIGHT.s + use.m*WEIGHT.m + use.l*WEIGHT.l;
@@ -558,7 +627,7 @@
     function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.goalLv=Math.max(1,v-1);} state.segs.forEach(s=>s.manualLocked=false); render(); }
     function setNextExpOverride(v){ state.nextExpOverride = v === '' ? null : Math.max(0, +v || 0); render(); }
     function syncParams(){ state.sleepBase=200; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
-    function resetState(){ state=defState(); render(); }
+    function resetState(){ state=defState(); activePlanId=null; render(); }
     function curSeg(){ return state.segs.find(s=>s.id===state.selId)||state.segs[0]; }
     function setSegEndLv(v){ const s=curSeg(), i=state.segs.indexOf(s), prev=i?state.segs[i-1].endLv:state.startLv; if(i===state.segs.length-1)return setLv('goal',v); s.endLv=Math.max(prev+1,Math.min(state.goalLv-1,v)); s.manualLocked=false; render(); }
     function setSegBoostType(t){ const s=curSeg(); s.boostType=t; s.manualLocked=false; render(); }
@@ -856,28 +925,36 @@
     function openSaveModal(){
       const input = document.getElementById('pokemon-name-input');
       input.value = state.pokemonName || '';
+      const hasActive = activePlanId !== null && plans().some(x => x.id === activePlanId);
+      document.getElementById('save-modal-title').textContent = hasActive ? 'プランを保存（上書き可）' : 'プランを保存';
+      document.getElementById('save-overwrite-btn').classList.toggle('hidden', !hasActive);
       document.getElementById('save-modal').classList.remove('hidden');
       setTimeout(() => input.focus(), 50);
     }
     function closeSaveModal(){
       document.getElementById('save-modal').classList.add('hidden');
     }
-    function savePlan(){
+    function savePlan(overwrite = false){
       const pokemonName = document.getElementById('pokemon-name-input').value.trim();
       state.pokemonName = pokemonName;
       const lvLabel = `Lv${state.startLv}→${state.goalLv}`;
       const title = pokemonName ? `${pokemonName} (${lvLabel})` : lvLabel;
       const p = plans();
-      const targetId = state.savedPlanId ?? Date.now();
-      const snapshot = JSON.parse(JSON.stringify({ ...state, savedPlanId: targetId }));
-      const idx = p.findIndex(x => x.id === targetId);
-      const entry = { id: targetId, pokemonName, title, d: snapshot };
-      if (idx >= 0) {
-        p[idx] = entry;
+      const snapshot = JSON.parse(JSON.stringify(state));
+      if (overwrite && activePlanId !== null) {
+        const idx = p.findIndex(x => x.id === activePlanId);
+        if (idx !== -1) {
+          p[idx] = { ...p[idx], pokemonName, title, d: snapshot };
+        } else {
+          const id = Date.now();
+          activePlanId = id;
+          p.unshift({ id, pokemonName, title, d: snapshot });
+        }
       } else {
-        p.unshift(entry);
+        const id = Date.now();
+        activePlanId = id;
+        p.unshift({ id, pokemonName, title, d: snapshot });
       }
-      state.savedPlanId = targetId;
       localStorage.setItem(KEY, JSON.stringify(p));
       closeSaveModal();
       render();
@@ -886,16 +963,16 @@
       const target = plans().find(x => x.id === id);
       if (!target || !target.d) return;
       state = { ...defState(), ...JSON.parse(JSON.stringify(target.d)) };
-      state.savedPlanId = target.id;
       state.sleepBase = 200;
       if (!state.inv) state.inv = defInv();
       if (!state.pokemonName && target.pokemonName) state.pokemonName = target.pokemonName;
+      activePlanId = target.id;
       toggleModal(false);
       render();
     }
     function deleteSavedPlan(id){
-      if (state.savedPlanId === id) state.savedPlanId = null;
       const next = plans().filter(z => z.id !== id);
+      if (activePlanId === id) activePlanId = null;
       localStorage.setItem(KEY, JSON.stringify(next));
       toggleModal(true);
       render();
