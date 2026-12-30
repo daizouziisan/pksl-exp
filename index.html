@@ -4,393 +4,925 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
   <title>EXP計算</title>
+  <link rel="icon" type="image/png" href="./favicon.png">
+  <link rel="apple-touch-icon" href="./favicon.png">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy: '#1971d8',
+            bgBase: '#f4f7fb',
+            accent: '#2d8cff',
+            cream: '#fff6d6'
+          }
+        }
+      }
+    };
+  </script>
   <style>
-    :root { --bg:#0b1120; --panel:#111a2e; --panel2:#18243d; --line:#273859; --txt:#e5edf8; --mut:#8fa3bf; --acc:#3b82f6; --gold:#f59e0b; }
-    body { background:var(--bg); color:var(--txt); padding-bottom:84px; -webkit-tap-highlight-color:transparent; }
-    .box { background:var(--panel); border:1px solid var(--line); }
-    .box2 { background:var(--panel2); border:1px solid var(--line); }
-    input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; }
+    :root {
+      --bg-grad: linear-gradient(180deg, #e8f3ff 0%, #f4f7fb 240px, #f4f7fb 100%);
+      --card: #fff;
+      --card-sub: #f8fbff;
+      --primary: #2d8cff;
+      --primary-dark: #1971d8;
+      --accent-soft: #fff6d6;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e1e8f2;
+      --shadow: 0 4px 14px rgba(30, 64, 120, 0.06);
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+    body { background: var(--bg-grad); color: var(--text); padding-bottom:96px; -webkit-tap-highlight-color:transparent; }
+    header { background: #fff; border-bottom: 2px solid var(--border); box-shadow: 0 2px 10px rgba(30, 64, 120, 0.05); }
+    .app-card { background: var(--card); box-shadow: var(--shadow); border: 1px solid var(--border); }
+    input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
     input[type=number] { -moz-appearance:textfield; }
-    #track,#chart { touch-action:none; user-select:none; }
+    #lv-track, #candy-chart { touch-action:none; user-select:none; }
+    .ico-candy { width:18px; height:14px; display:inline-block; flex-shrink:0; vertical-align:middle; }
+    .ico-shard { width:16px; height:14px; display:inline-block; flex-shrink:0; vertical-align:middle; }
   </style>
 </head>
-<body class="text-xs">
-  <header class="sticky top-0 z-20 bg-[#0d1526]/95 border-b border-[var(--line)]">
-    <div class="max-w-[640px] mx-auto px-3 h-12 flex items-center justify-between">
-      <div class="flex items-center gap-2 font-bold">
-        <span class="px-2 py-0.5 rounded bg-[var(--acc)] text-white text-[10px]">EXP</span>
-        <span>育成・アメ計算</span>
+<body>
+  <header class="sticky top-0 z-30">
+    <div class="max-w-[640px] mx-auto px-4 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <img src="./favicon.png" alt="" onerror="this.style.display='none'" class="w-7 h-7 rounded-full object-cover bg-[#e8f3ff]">
+        <span class="font-bold text-[#1971d8]">EXP計算</span>
       </div>
-      <button onclick="resetAll()" class="px-3 py-1 rounded-full bg-[var(--panel2)] border border-[var(--line)] font-bold">クリア</button>
+      <button type="button" onclick="resetState()" class="text-xs bg-[#eef5ff] text-[#1971d8] border border-[#cfe2ff] px-3 py-1.5 rounded-full font-bold hover:bg-[#dceaff]">クリア</button>
     </div>
   </header>
 
-  <main class="max-w-[640px] mx-auto px-3 pt-3 space-y-2.5">
-    <section class="box rounded-2xl p-3 space-y-2.5">
-      <div class="grid grid-cols-2 gap-2">
-        <div>
-          <div class="text-[var(--mut)] font-bold mb-1">EXPテーブル</div>
-          <div class="grid grid-cols-4 gap-1" id="tbl-btns">
-            <button data-v="1.0" class="py-1.5 rounded-lg border font-bold">通常<div class="text-[10px] opacity-75">×1.0</div></button>
-            <button data-v="1.5" class="py-1.5 rounded-lg border font-bold">600族<div class="text-[10px] opacity-75">×1.5</div></button>
-            <button data-v="1.8" class="py-1.5 rounded-lg border font-bold">伝説<div class="text-[10px] opacity-75">×1.8</div></button>
-            <button data-v="2.2" class="py-1.5 rounded-lg border font-bold">幻<div class="text-[10px] opacity-75">×2.2</div></button>
+  <main class="max-w-[640px] mx-auto px-3 pt-4 space-y-3 text-xs">
+    <section class="app-card rounded-2xl p-4 space-y-3">
+      <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+        <div class="sm:col-span-7">
+          <div class="text-[#1e3a5f] font-bold mb-1.5">経験値テーブル</div>
+          <div class="grid grid-cols-4 gap-1.5" id="table-btns">
+            <button type="button" data-table="1.0" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center"><i class="fa-solid fa-bolt text-amber-500 text-sm mb-0.5"></i>通常<span class="text-[10px] text-[#6b7280]">×1.0</span></button>
+            <button type="button" data-table="1.5" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center"><i class="fa-solid fa-dragon text-indigo-500 text-sm mb-0.5"></i>600族<span class="text-[10px] text-[#6b7280]">×1.5</span></button>
+            <button type="button" data-table="1.8" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center"><i class="fa-solid fa-crown text-rose-500 text-sm mb-0.5"></i>伝説<span class="text-[10px] text-[#6b7280]">×1.8</span></button>
+            <button type="button" data-table="2.2" class="py-2 rounded-xl border-2 font-bold flex flex-col items-center">
+              <svg class="w-4 h-4" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+                <path d="M22 25.5C27.5 26 32.5 21.5 31 15C29.8 9.8 24.5 7 20.5 9.5" stroke="#F472B6" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M10.5 14.5L9.2 8.2L14.2 12L19.4 12L23.5 8.2L22.5 14.5C23.4 16.5 23.4 20.7 16.8 22.8C10.2 20.7 10.2 16.5 10.5 14.5Z" fill="#F9A8D4"/>
+              </svg>
+              幻<span class="text-[10px] text-[#6b7280]">×2.2</span>
+            </button>
           </div>
         </div>
-        <div>
-          <div class="text-[var(--mut)] font-bold mb-1">EXP補正（性格）</div>
-          <div class="grid grid-cols-3 gap-1" id="nat-btns">
-            <button data-v="0.82" class="py-2 rounded-lg border font-bold">▲▲</button>
-            <button data-v="1.0" class="py-2 rounded-lg border font-bold">－</button>
-            <button data-v="1.22" class="py-2 rounded-lg border font-bold">▼▼</button>
-          </div>
+        <div class="sm:col-span-5 space-y-1" id="nature-btns">
+          <div class="text-[#1e3a5f] font-bold mb-1">性格</div>
+          <button type="button" data-nature="0.82" class="w-full py-1.5 rounded-xl border-2 font-bold">▲▲ 上昇 (×0.82)</button>
+          <button type="button" data-nature="1.0" class="w-full py-1.5 rounded-xl border-2 font-bold">通常 (×1.00)</button>
+          <button type="button" data-nature="1.22" class="w-full py-1.5 rounded-xl border-2 font-bold">▼▼ 下降 (×1.22)</button>
         </div>
       </div>
 
-      <div class="grid grid-cols-11 gap-1.5 items-center">
-        <div class="col-span-5 space-y-1">
-          <div class="flex items-center gap-1">
-            <button onclick="setLv('start',S.start-1)" class="w-7 h-8 box2 rounded-lg font-bold">−</button>
-            <input id="lv-start" type="number" min="1" max="69" class="w-full h-8 box2 rounded-lg text-center font-extrabold" onchange="setLv('start',+this.value)">
-            <button onclick="setLv('start',S.start+1)" class="w-7 h-8 box2 rounded-lg font-bold">＋</button>
+      <div class="grid grid-cols-3 gap-2 bg-[#f8fbff] p-2.5 rounded-xl border border-[#e1e8f2]">
+        <div class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">睡眠EXP</span><div class="h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg flex items-center font-bold text-[#1e3a5f]">200</div></div>
+        <label class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">眠ボ(+28)</span><select id="sleep-bonus" class="w-full h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="syncParams()"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option></select></label>
+        <div class="space-y-1"><span class="text-[10px] text-[#6b7280] font-bold">リラックス</span><div class="h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg flex items-center font-bold text-[#22c55e]">600/日</div></div>
+      </div>
+      <div class="flex justify-between text-[11px] font-bold text-[#6b7280]">
+        <span id="sleep-rate-text"></span>
+        <span class="text-[#1971d8]">おひるね: 600 EXP/日</span>
+      </div>
+
+      <div class="grid grid-cols-11 gap-2 items-start">
+        <div class="col-span-5 space-y-1.5">
+          <div class="text-center text-[#1e3a5f] font-bold">開始Lv</div>
+          <div class="flex gap-1">
+            <button type="button" onclick="setLv('start',state.startLv-1)" class="w-8 h-9 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded-lg font-bold">−</button>
+            <input id="start-lv" type="number" min="1" max="69" class="w-full h-9 text-center border border-[#cfd8e3] rounded-lg font-extrabold" onchange="setLv('start',+this.value)">
+            <button type="button" onclick="setLv('start',state.startLv+1)" class="w-8 h-9 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded-lg font-bold">＋</button>
           </div>
-          <label class="flex items-center justify-between box2 rounded-lg px-2 py-1 text-[10px]">
-            <span class="text-[var(--mut)]">次Lvまで</span>
-            <input id="next-exp" type="number" min="0" class="w-16 bg-transparent text-right font-bold" onchange="S.nextOv=this.value===''?null:Math.max(0,+this.value);render()">
+          <div id="start-presets" class="flex flex-wrap justify-center gap-1"></div>
+          <label class="flex items-center justify-between gap-1.5 bg-[#f8fbff] border border-[#e1e8f2] rounded-lg px-2 py-1">
+            <span class="text-[10px] text-[#6b7280] font-bold whitespace-nowrap">次Lvまで</span>
+            <input id="next-exp-input" type="number" min="0" class="w-16 h-6 px-1.5 text-right bg-white border border-[#cfd8e3] rounded font-bold" onchange="setNextExpOverride(this.value)">
           </label>
         </div>
-        <div class="col-span-1 text-center text-[var(--mut)] font-bold">→</div>
-        <div class="col-span-5 space-y-1">
-          <div class="flex items-center gap-1">
-            <button onclick="setLv('goal',S.goal-1)" class="w-7 h-8 box2 rounded-lg font-bold">−</button>
-            <input id="lv-goal" type="number" min="2" max="70" class="w-full h-8 box2 rounded-lg text-center font-extrabold" onchange="setLv('goal',+this.value)">
-            <button onclick="setLv('goal',S.goal+1)" class="w-7 h-8 box2 rounded-lg font-bold">＋</button>
+        <div class="col-span-1 text-center text-[#6b7280] font-bold pt-8">→</div>
+        <div class="col-span-5 space-y-1.5">
+          <div class="text-center text-[#1e3a5f] font-bold">目標Lv</div>
+          <div class="flex gap-1">
+            <button type="button" onclick="setLv('goal',state.goalLv-1)" class="w-8 h-9 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded-lg font-bold">−</button>
+            <input id="goal-lv" type="number" min="2" max="70" class="w-full h-9 text-center border border-[#cfd8e3] rounded-lg font-extrabold" onchange="setLv('goal',+this.value)">
+            <button type="button" onclick="setLv('goal',state.goalLv+1)" class="w-8 h-9 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded-lg font-bold">＋</button>
           </div>
-          <div class="flex justify-between text-[10px] text-[var(--mut)] px-1">
-            <span>必要EXP</span>
-            <b id="req-exp" class="text-[#60a5fa]">0</b>
-          </div>
+          <div id="goal-presets" class="flex flex-wrap justify-center gap-1"></div>
         </div>
       </div>
 
-      <div id="track" class="relative h-2.5 bg-[var(--panel2)] rounded-full cursor-pointer">
-        <div id="bar" class="absolute h-full bg-[var(--acc)] rounded-full pointer-events-none"></div>
-        <div data-h="start" id="h-start" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 bg-[#60a5fa] border-2 border-white rounded-full"></div>
-        <div data-h="goal" id="h-goal" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-4 h-4 bg-[#34d399] border-2 border-white rounded-full"></div>
-      </div>
-
-      <div class="grid grid-cols-3 gap-2 box2 rounded-xl p-2 text-[11px]">
-        <label class="flex items-center justify-between gap-1"><span class="text-[var(--mut)]">眠ボ</span><select id="bonus" class="bg-[var(--panel)] border border-[var(--line)] rounded px-1.5 py-0.5 font-bold" onchange="S.bonus=+this.value;render()"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-        <div id="sleep-rate" class="text-center font-bold text-[#93c5fd]"></div>
-        <div class="text-right text-[#34d399] font-bold">おひるね 600/日</div>
+      <div class="pt-1 space-y-3">
+        <div class="flex items-baseline justify-between">
+          <span class="font-bold text-[#1e3a5f]">必要EXP</span>
+          <span class="text-2xl font-extrabold text-[#1971d8]"><span id="req-exp">0</span> <span class="text-xs">EXP</span></span>
+        </div>
+        <div id="lv-track" class="relative w-full h-3 bg-[#e2ecf8] rounded-full cursor-pointer">
+          <div id="lv-bar" class="absolute top-0 h-full bg-gradient-to-r from-[#2d8cff] to-[#60a5fa] rounded-full pointer-events-none"></div>
+          <div data-handle="start" id="m-start" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 bg-[#1971d8] border-2 border-white rounded-full shadow"><span id="l-start" class="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-bold whitespace-nowrap pointer-events-none"></span></div>
+          <div data-handle="goal" id="m-goal" class="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 bg-[#22c55e] border-2 border-white rounded-full shadow"><span id="l-goal" class="absolute -top-5 left-1/2 -translate-x-1/2 text-[10px] font-bold text-[#15803d] whitespace-nowrap pointer-events-none"></span></div>
+        </div>
       </div>
     </section>
 
-    <div class="grid grid-cols-2 gap-1 box p-1 rounded-full" id="tab-btns">
-      <button data-t="plan" class="py-1.5 rounded-full font-bold">育成プラン</button>
-      <button data-t="cost" class="py-1.5 rounded-full font-bold">必要コスト</button>
+    <div class="bg-[#e8f3ff] border border-[#cfe2ff] p-1 rounded-full grid grid-cols-2 gap-1" id="tab-btns">
+      <button type="button" data-tab="cost" class="py-2 rounded-full font-bold">必要コスト</button>
+      <button type="button" data-tab="plan" class="py-2 rounded-full font-bold">育成プラン</button>
     </div>
 
-    <section id="pane-plan" class="box rounded-2xl p-3 space-y-2.5">
+    <section id="pane-plan" class="app-card rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
-        <div id="seg-list" class="flex gap-1.5 overflow-x-auto"></div>
-        <button onclick="addSeg()" class="shrink-0 px-2.5 py-1 rounded-lg bg-[var(--acc)] text-white font-bold">＋追加</button>
+        <span class="font-bold text-[#1e3a5f]">区間一覧</span>
+        <button type="button" onclick="addSegment()" class="px-2.5 py-1 bg-[#2d8cff] text-white rounded-lg font-bold shadow-sm hover:bg-[#1971d8]">＋ 区間追加</button>
       </div>
-      <div id="sum-bar" class="box2 rounded-xl px-3 py-2 flex flex-wrap justify-between gap-2 font-bold"></div>
-
-      <div class="flex items-center gap-2 pt-1">
-        <span id="seg-title" class="font-bold"></span>
-        <input id="seg-end" type="number" class="w-14 h-7 box2 rounded text-center font-bold" onchange="setSegEnd(+this.value)">
-        <div class="grid grid-cols-3 gap-1 flex-1" id="m-btns">
-          <button data-m="candy" class="py-1 rounded-lg border font-bold">アメ</button>
-          <button data-m="sleep" class="py-1 rounded-lg border font-bold">睡眠</button>
-          <button data-m="nap" class="py-1 rounded-lg border font-bold">おひるね</button>
-        </div>
-        <button id="del-seg" onclick="delSeg()" class="px-2 py-1 rounded-lg bg-red-950/70 text-red-300 border border-red-800">削除</button>
-      </div>
-
-      <div id="candy-pane" class="space-y-2.5">
-        <div class="flex items-center justify-between">
-          <div class="flex gap-1 box2 p-0.5 rounded-lg text-[10px] font-bold">
-            <button id="b-mini" onclick="cur().bType='mini';cur().locked=false;render()" class="px-2 py-1 rounded">ミニ飴ブ×4</button>
-            <button id="b-full" onclick="cur().bType='full';cur().locked=false;render()" class="px-2 py-1 rounded">ガチ飴ブ×5</button>
+      <div id="seg-cards" class="flex gap-2 overflow-x-auto pb-1"></div>
+      <div id="plan-sum" class="bg-[#f8fbff] border border-[#e1e8f2] rounded-xl px-3 py-2 font-bold flex flex-wrap gap-3 justify-between items-center"></div>
+      <div class="border-t border-[#e1e8f2] pt-3 space-y-2.5">
+        <div class="flex justify-between items-center font-bold">
+          <span id="edit-title" class="text-[#1e3a5f]">区間1</span>
+          <div class="flex items-center gap-2">
+            <span id="edit-exp" class="text-[#1971d8]"></span>
+            <button type="button" id="del-seg-btn" onclick="deleteSegment()" class="px-2 py-0.5 text-[#b91c1c] bg-[#fee2e2] border border-[#fecaca] rounded">削除</button>
           </div>
-          <div class="font-bold text-[#93c5fd]">EXP +<span id="opt-exp">0</span></div>
         </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <div class="box2 rounded-xl p-2 text-center space-y-1">
-            <div class="text-[10px] text-[var(--mut)]">アメブースト</div>
-            <input id="b-cnt" type="number" min="0" class="w-20 h-7 box rounded text-center font-extrabold" onchange="setBoostFromCandy(+this.value)">
-            <div class="text-[var(--gold)] font-bold"><span id="b-sh">0</span></div>
-            <div class="text-[10px] text-[var(--mut)]">Lv→<span id="b-lv">0</span></div>
-          </div>
-          <div class="box2 rounded-xl p-2 text-center space-y-1">
-            <div class="text-[10px] text-[var(--mut)]">通常強化</div>
-            <input id="n-cnt" type="number" min="0" class="w-20 h-7 box rounded text-center font-extrabold" onchange="setBoostFromNormal(+this.value)">
-            <div class="text-[var(--gold)] font-bold"><span id="n-sh">0</span></div>
-            <div class="text-[10px] text-[var(--mut)]">Lv→<span id="n-lv">0</span></div>
+        <div class="flex items-center gap-2">
+          <span>到達Lv</span>
+          <input id="seg-end-lv" type="number" class="w-16 h-8 text-center border border-[#cfd8e3] rounded-lg font-bold" onchange="setSegEndLv(+this.value)">
+          <div class="grid grid-cols-3 gap-1.5 flex-1" id="method-btns">
+            <button type="button" data-m="candy" class="py-1.5 rounded-lg border-2 font-bold">アメ</button>
+            <button type="button" data-m="sleep" class="py-1.5 rounded-lg border-2 font-bold">睡眠</button>
+            <button type="button" data-m="nap" class="py-1.5 rounded-lg border-2 font-bold">おひるね</button>
           </div>
         </div>
 
-        <div class="box2 rounded-xl p-2.5 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-bold">使用内訳（自動配分・手入力可）</span>
-            <div class="flex items-center gap-1.5">
-              <span id="shortage" class="hidden px-2 py-0.5 rounded-full bg-red-950 text-red-300 text-[10px] font-bold"></span>
-              <button onclick="cur().locked=false;render()" class="px-2 py-0.5 rounded bg-[var(--panel)] border border-[var(--line)] text-[10px] font-bold">再計算</button>
+        <!-- アメ育成最適化グラフ（アメ選択時のみ表示・指定配色） -->
+        <div id="candy-opt-box" class="hidden bg-[#f8fbff] border border-[#e1e8f2] rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex gap-1 bg-white p-0.5 rounded-lg border border-[#e1e8f2] text-[10px] font-bold">
+              <button type="button" id="bt-mini" onclick="setSegBoostType('mini')" class="px-2.5 py-1 rounded-md">ミニ飴ブ(×4)</button>
+              <button type="button" id="bt-full" onclick="setSegBoostType('full')" class="px-2.5 py-1 rounded-md">ガチ飴ブ(×5)</button>
+            </div>
+            <div class="text-[11px] font-extrabold text-[#1971d8]">EXP +<span id="opt-exp">0</span></div>
+          </div>
+
+          <div class="grid grid-cols-11 items-center text-center bg-white rounded-xl p-2.5 border border-[#e1e8f2]">
+            <div class="col-span-5 space-y-1">
+              <div class="text-[11px] font-bold text-[#6b7280]">アメブースト</div>
+              <label class="flex items-center justify-center gap-1">
+                <span class="candy-ico-boost"></span>
+                <input id="opt-b-candy-input" type="number" min="0" class="w-20 h-7 px-1.5 text-center bg-[#f8fbff] border border-[#cfd8e3] rounded-lg font-extrabold text-[#1e3a5f]" onchange="setBoostCandyFromInput(this.value)">
+              </label>
+              <div class="text-xs font-bold text-[#d97706] flex items-center justify-center gap-1">
+                <span class="shard-ico"></span><span id="opt-b-shard">0</span>
+              </div>
+              <div class="text-[11px] font-bold text-[#6b7280]">LV → <span id="opt-b-lv">0</span></div>
+            </div>
+            <div class="col-span-1 text-lg font-bold text-[#6b7280]">＋</div>
+            <div class="col-span-5 space-y-1">
+              <div class="text-[11px] font-bold text-[#6b7280]">通常強化</div>
+              <label class="flex items-center justify-center gap-1">
+                <span class="candy-ico-normal"></span>
+                <input id="opt-n-candy-input" type="number" min="0" class="w-20 h-7 px-1.5 text-center bg-[#f8fbff] border border-[#cfd8e3] rounded-lg font-extrabold text-[#1e3a5f]" onchange="setNormalCandyFromInput(this.value)">
+              </label>
+              <div class="text-xs font-bold text-[#d97706] flex items-center justify-center gap-1">
+                <span class="shard-ico"></span><span id="opt-n-shard">0</span>
+              </div>
+              <div class="text-[11px] font-bold text-[#6b7280]">LV → <span id="opt-n-lv">0</span></div>
             </div>
           </div>
-          <div id="use-grid" class="grid grid-cols-4 gap-1.5 text-center"></div>
 
-          <div class="border-t border-[var(--line)] pt-2 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="font-bold">アメ在庫</span>
-              <button onclick="S.invOpen=!S.invOpen;render()" id="inv-tgl" class="px-2 py-0.5 rounded bg-[var(--panel)] border border-[var(--line)] text-[10px]"></button>
+          <!-- アメ自動配分・手入力調整＆在庫リスト -->
+          <div class="bg-white rounded-xl p-2.5 border border-[#e1e8f2] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-bold text-[#1e3a5f]">使用内訳（自動計算・手入力可）</span>
+              <div class="flex items-center gap-1.5">
+                <span id="candy-shortage-badge" class="hidden text-[10px] font-bold text-[#b91c1c] bg-[#fee2e2] px-2 py-0.5 rounded-full"></span>
+                <button type="button" onclick="autoAllocateCandy()" class="px-2 py-0.5 bg-[#eef5ff] border border-[#cfe2ff] text-[#1971d8] rounded font-bold text-[10px]">再計算</button>
+              </div>
             </div>
-            <div id="inv-list" class="space-y-1"></div>
+            <div class="grid grid-cols-4 gap-1.5 text-center">
+              <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-1">
+                <div class="flex items-center justify-center gap-1 font-bold text-[#1e3a5f]"><span class="ico-poke-candy"></span><span>ポケモン</span></div>
+                <input id="use-poke" type="number" min="0" placeholder="" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('poke',this.value)">
+              </label>
+              <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-1">
+                <div class="flex items-center justify-center gap-1 font-bold text-[#1e3a5f]"><span class="ico-omni-s"></span><span>S</span></div>
+                <input id="use-s" type="number" min="0" placeholder="" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('s',this.value)">
+              </label>
+              <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-1">
+                <div class="flex items-center justify-center gap-1 font-bold text-[#1e3a5f]"><span class="ico-omni-m"></span><span>M</span></div>
+                <input id="use-m" type="number" min="0" placeholder="" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('m',this.value)">
+              </label>
+              <label class="bg-[#f8fbff] border border-[#e1e8f2] rounded-lg p-1.5 space-y-1">
+                <div class="flex items-center justify-center gap-1 font-bold text-[#1e3a5f]"><span class="ico-omni-l"></span><span>L</span></div>
+                <input id="use-l" type="number" min="0" placeholder="" class="w-full h-7 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]" onchange="setUseCandy('l',this.value)">
+              </label>
+            </div>
+
+            <div class="border-t border-[#e1e8f2] pt-2 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-[#1e3a5f]">アメ在庫</span>
+                <button type="button" onclick="toggleInvBox()" class="text-[10px] font-bold text-[#1971d8] bg-[#eef5ff] border border-[#cfe2ff] px-2 py-0.5 rounded-full" id="inv-toggle-btn">開閉</button>
+              </div>
+              <div id="inv-box" class="space-y-1"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-[10px] text-[#6b7280] px-1">
+            <span class="flex items-center gap-2 font-bold">
+              <span class="inline-flex items-center gap-1 text-[#1971d8]"><span class="candy-ico-normal"></span>アメ</span>
+              <span class="inline-flex items-center gap-1 text-[#d97706]"><span class="shard-ico"></span>かけら</span>
+              <span class="text-[#6b7280]">タップ/ドラッグ可</span>
+            </span>
+            <span class="font-extrabold text-[#1e3a5f] inline-flex items-center gap-1">合計<span class="shard-ico"></span><span id="opt-tot-shard">0</span></span>
+          </div>
+
+          <div id="candy-chart" class="relative w-full h-60 border-2 border-[#1e63c4] rounded-xl cursor-crosshair overflow-hidden">
+            <canvas id="candy-canvas" class="w-full h-full block"></canvas>
           </div>
         </div>
 
-        <div id="chart" class="w-full h-52 rounded-xl border border-[var(--line)] overflow-hidden">
-          <canvas id="cv" class="w-full h-full block"></canvas>
-        </div>
-      </div>
-
-      <div id="nap-pane" class="hidden box2 rounded-xl p-3 space-y-2">
-        <div class="flex gap-2">
-          <input id="nap-dt" type="datetime-local" class="flex-1 h-8 px-2 box rounded font-bold" onchange="cur().napStart=this.value;render()">
-          <button onclick="cur().napStart=nowLocal();render()" class="px-3 box rounded font-bold">現在時刻</button>
-        </div>
-        <div class="flex justify-between items-center box rounded-lg px-3 py-2">
-          <div><div class="text-[10px] text-[var(--mut)]">引き取り</div><b id="nap-out" class="text-sm"></b></div>
-          <span id="nap-rem" class="px-2 py-0.5 rounded-full bg-[var(--panel2)] text-[#93c5fd] font-bold"></span>
+        <div id="nap-box" class="hidden bg-[#fff6d6] border border-[#e1e8f2] rounded-xl p-3 space-y-2">
+          <div class="flex gap-2">
+            <input id="nap-start" type="datetime-local" class="flex-1 h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="setNapStart(this.value)">
+            <button type="button" onclick="setNapStart(nowLocal())" class="px-3 bg-[#eef5ff] border border-[#cfe2ff] rounded-lg font-bold text-[#1971d8]">現在時刻</button>
+          </div>
+          <div class="flex justify-between items-center bg-white p-2.5 rounded-lg border border-[#e1e8f2]">
+            <div><div class="text-[10px] text-[#1971d8] font-bold">引き取るべき日時</div><div id="nap-pickup" class="font-extrabold text-sm"></div></div>
+            <span id="nap-badge" class="px-2 py-0.5 rounded-full bg-[#e8f3ff] text-[#1971d8] font-bold text-[10px]"></span>
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="pane-cost" class="hidden box rounded-2xl p-3 space-y-2.5">
-      <div class="grid grid-cols-2 gap-2 box2 rounded-xl p-2.5">
-        <label class="text-[10px] text-[var(--mut)]">ミニ飴ブ/日<input id="m-daily" type="number" min="0" class="mt-1 w-full h-8 px-2 box rounded font-bold text-white" onchange="S.mDaily=+this.value||0;render()"></label>
-        <label class="text-[10px] text-[var(--mut)]">日数<input id="m-days" type="number" min="0" class="mt-1 w-full h-8 px-2 box rounded font-bold text-white" onchange="S.mDays=+this.value||0;render()"></label>
+    <section id="pane-cost" class="hidden app-card rounded-2xl p-4 space-y-3">
+      <div class="bg-[#fff6d6] border border-[#e1e8f2] rounded-xl p-3 space-y-2">
+        <div class="flex justify-between font-bold text-[#7c5800]"><span>ミニ飴ブ（1日×日数）</span><span id="mini-cap-label"></span></div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="mini-daily" type="number" min="0" class="h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="syncParams()">
+          <input id="mini-days" type="number" min="0" class="h-8 px-2 bg-white border border-[#cfd8e3] rounded-lg font-bold" onchange="syncParams()">
+        </div>
       </div>
-      <table class="w-full border border-[var(--line)] text-left">
-        <thead class="bg-[var(--panel2)] text-[var(--mut)]"><tr><th class="p-2">方法</th><th class="p-2 text-right">量/期間</th><th class="p-2 text-right">かけら</th></tr></thead>
-        <tbody id="cost-tb" class="divide-y divide-[var(--line)]"></tbody>
-      </table>
+      <table class="w-full text-left border border-[#e1e8f2] bg-white"><thead><tr class="border-b border-[#e1e8f2] text-[#1e3a5f] bg-[#f0f6ff]"><th class="py-1.5 px-2">方法</th><th class="text-right px-2">量・日数</th><th class="text-right px-2">かけら</th><th class="text-right px-2">備考</th></tr></thead><tbody id="cost-rows" class="divide-y divide-[#e1e8f2]"></tbody></table>
     </section>
   </main>
 
-  <div class="fixed bottom-0 inset-x-0 bg-[#0d1526]/95 border-t border-[var(--line)] p-2.5 flex gap-2 max-w-[640px] mx-auto">
-    <button onclick="savePlan()" class="flex-1 h-10 rounded-full bg-[var(--acc)] text-white font-extrabold">保存</button>
-    <button onclick="openModal(true)" class="flex-1 h-10 rounded-full box2 font-bold">保存済み (<span id="saved-n">0</span>)</button>
+  <div class="fixed bottom-0 inset-x-0 bg-[#f4f7fb]/95 border-t border-[#e1e8f2] p-3 flex gap-2 max-w-[640px] mx-auto">
+    <button type="button" onclick="openSaveModal()" class="flex-1 h-11 bg-[#2d8cff] text-white font-extrabold rounded-full shadow hover:bg-[#1971d8]">保存</button>
+    <button type="button" onclick="toggleModal(true)" class="flex-1 h-11 bg-[#eef5ff] text-[#1971d8] border border-[#cfe2ff] font-bold rounded-full shadow hover:bg-[#dceaff]">保存済み (<span id="saved-cnt">0</span>)</button>
   </div>
 
-  <div id="modal" class="fixed inset-0 z-40 hidden bg-black/60 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)openModal(false)">
-    <div id="modal-body" class="box w-full max-w-md rounded-2xl p-3 space-y-2 max-h-[75vh] overflow-y-auto"></div>
+  <!-- 保存用モーダル -->
+  <div id="save-modal" class="fixed inset-0 z-50 hidden bg-[#1e3a5f]/40 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)closeSaveModal()">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-3 text-xs border border-[#e1e8f2]">
+      <div class="font-extrabold text-sm text-[#1e3a5f]">プランを保存</div>
+      <label class="block space-y-1">
+        <span class="text-[#6b7280] font-bold">ポケモン名（任意）</span>
+        <input id="pokemon-name-input" type="text" maxlength="30" placeholder="例: カイリュー、ニンフィア" class="w-full h-10 px-3 border border-[#cfd8e3] rounded-xl font-bold focus:outline-none focus:border-[#2d8cff]">
+      </label>
+      <div class="flex gap-2 justify-end">
+        <button type="button" onclick="closeSaveModal()" class="px-4 py-2 rounded-xl border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] font-bold">キャンセル</button>
+        <button type="button" onclick="savePlan()" class="px-5 py-2 rounded-xl bg-[#2d8cff] text-white font-extrabold">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 保存済み一覧モーダル -->
+  <div id="modal" class="fixed inset-0 z-50 hidden bg-[#1e3a5f]/40 flex items-end sm:items-center justify-center p-3" onclick="if(event.target===this)toggleModal(false)">
+    <div class="bg-white w-full max-w-md rounded-2xl p-4 space-y-2 max-h-[75vh] overflow-y-auto text-xs border border-[#e1e8f2]" id="modal-list"></div>
   </div>
 
   <script>
-    const EXP=[0,54,71,108,128,164,202,244,274,315,345,376,407,419,429,440,454,469,483,497,515,537,558,579,600,622,643,665,686,708,729,748,766,785,803,821,839,857,875,893,910,928,945,963,980,997,1015,1032,1049,1066,1362,1562,1747,1946,2195,2279,2404,2533,2666,2806,2865,2922,2977,3029,3077,3095,3116,3144,3189,3255,0];
-    const SHARD=[0,14,18,22,27,30,34,39,44,48,50,52,55,58,61,64,67,70,74,78,82,86,90,95,100,105,111,117,123,130,136,143,151,159,167,176,185,194,204,214,225,236,248,260,273,286,300,315,330,346,362,380,399,419,440,462,485,509,534,560,588,617,648,680,714,750,787,826,867,910,955];
-    const W={poke:1,s:3,m:20,l:100}, KEYS=['poke','s','m','l'], LABELS={poke:'ポケモン',s:'S',m:'M',l:'L'};
-    const STORAGE='exp_calc_v3';
-    const pad=n=>String(n).padStart(2,'0');
-    const nowLocal=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-    const fmtShard=n=>n>=1e4?`${(n/1e4).toFixed(1)}万`:n.toLocaleString();
-    const fmtDur=m=>m<=0?'0分':[Math.floor(m/1440)?`${Math.floor(m/1440)}日`:'',Math.floor(m%1440/60)?`${Math.floor(m%1440/60)}時間`:'',m%60?`${m%60}分`:''].filter(Boolean).join('');
-    const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-    const candyIcon = k => {
-      if (k==='poke') return `<svg width="16" height="14" viewBox="0 0 24 20" class="inline shrink-0"><ellipse cx="12" cy="10" rx="9" ry="7" fill="#60a5fa" stroke="#1d4ed8" stroke-width="2"/><circle cx="9" cy="8" r="2" fill="#dbeafe"/></svg>`;
-      const sz = k==='s'?16:k==='m'?18:20;
-      return `<svg width="${sz}" height="14" viewBox="0 0 36 24" class="inline shrink-0">
-        <defs><linearGradient id="rb_${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="50%" stop-color="#f472b6"/><stop offset="100%" stop-color="#facc15"/></linearGradient></defs>
-        <path d="M9 12L2 6v12zM27 12l7-6v12z" fill="url(#rb_${k})"/>
-        <rect x="8" y="5" width="20" height="14" rx="7" fill="#fde047" stroke="#d97706" stroke-width="1.6"/>
-        <circle cx="18" cy="12" r="2.2" fill="#fffbeb"/>
+    const candySvg = (tone='normal') => {
+      const isBoost = tone === 'boost';
+      const wrap = isBoost ? '#FB7185' : '#F472B6';
+      const wrapEdge = isBoost ? '#BE123C' : '#DB2777';
+      const gradId = isBoost ? 'candyGradBoost' : 'candyGradNormal';
+      const c1 = isBoost ? '#FDE047' : '#FEF08A';
+      const c2 = isBoost ? '#FB923C' : '#FDBA74';
+      return `<svg class="ico-candy" viewBox="0 0 36 26" fill="none" aria-hidden="true">
+        <defs>
+          <linearGradient id="${gradId}" x1="10" y1="6" x2="26" y2="20" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="${c1}"/>
+            <stop offset="100%" stop-color="${c2}"/>
+          </linearGradient>
+        </defs>
+        <path d="M9.5 13L3 7.2L2.2 13L3 18.8L9.5 13Z" fill="${wrap}" stroke="${wrapEdge}" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M26.5 13L33 7.2L33.8 13L33 18.8L26.5 13Z" fill="${wrap}" stroke="${wrapEdge}" stroke-width="1.6" stroke-linejoin="round"/>
+        <rect x="8.5" y="6" width="19" height="14" rx="7" fill="url(#${gradId})" stroke="#EA580C" stroke-width="1.6"/>
+        <circle cx="14.5" cy="11.5" r="1.4" fill="#FFFBEB"/>
+        <circle cx="21.5" cy="14.5" r="1.4" fill="#FFFBEB"/>
+        <circle cx="20.5" cy="10" r="1" fill="#FFFBEB"/>
       </svg>`;
     };
+    const omniCandySvg = (size) => {
+      if (size === 'poke') {
+        return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" class="inline-block shrink-0 align-middle" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" fill="#60A5FA" stroke="#1D4ED8" stroke-width="2"/>
+          <circle cx="9.2" cy="9.2" r="2.2" fill="#DBEAFE"/>
+        </svg>`;
+      }
+      const gWrap = `omniWrap_${size}`;
+      const gBody = `omniBody_${size}`;
+      const scale = size === 's' ? 0.92 : size === 'm' ? 1.0 : 1.08;
+      const w = Math.round(28 * scale);
+      const h = Math.round(20 * scale);
+      return `<svg width="${w}" height="${h}" viewBox="0 0 44 30" fill="none" class="inline-block shrink-0 align-middle" aria-hidden="true">
+        <defs>
+          <linearGradient id="${gWrap}" x1="2" y1="6" x2="42" y2="24" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38BDF8"/>
+            <stop offset="26%" stop-color="#4ADE80"/>
+            <stop offset="52%" stop-color="#FACC15"/>
+            <stop offset="78%" stop-color="#FB7185"/>
+            <stop offset="100%" stop-color="#A855F7"/>
+          </linearGradient>
+          <radialGradient id="${gBody}" cx="38%" cy="32%" r="68%">
+            <stop offset="0%" stop-color="#FFFBEB"/>
+            <stop offset="55%" stop-color="#FDE047"/>
+            <stop offset="100%" stop-color="#F59E0B"/>
+          </radialGradient>
+        </defs>
+        <path d="M12 15L4.2 8.2L2.5 15L4.2 21.8L12 15Z" fill="url(#${gWrap})" stroke="#0284C7" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M32 15L39.8 8.2L41.5 15L39.8 21.8L32 15Z" fill="url(#${gWrap})" stroke="#DB2777" stroke-width="1.5" stroke-linejoin="round"/>
+        <rect x="10.5" y="6.5" width="23" height="17" rx="8.5" fill="url(#${gBody})" stroke="#D97706" stroke-width="1.6"/>
+        <path d="M22 10.2L23.2 13.1L26.3 13.4L23.9 15.4L24.6 18.5L22 16.8L19.4 18.5L20.1 15.4L17.7 13.4L20.8 13.1L22 10.2Z" fill="#FFFBEB"/>
+        <circle cx="15.2" cy="11.5" r="1.2" fill="#FFFFFF"/>
+        <circle cx="28.8" cy="18.2" r="1.2" fill="#FFFFFF"/>
+      </svg>`;
+    };
+    const shardSvg = () => `<svg class="ico-shard" viewBox="0 0 32 26" fill="none" aria-hidden="true">
+      <polygon points="8,3 23,3 30,13 23,23 8,23 2,13" fill="#FBBF24" stroke="#B45309" stroke-width="2" stroke-linejoin="round"/>
+      <polygon points="10,6 21,6 25,12 16,10 8,12" fill="#FEF08A"/>
+      <polygon points="7,15 15,13 22,20 10,20" fill="#F59E0B" opacity="0.65"/>
+    </svg>`;
 
-    const defSeg=(id,endLv)=>({id,endLv,method:'candy',bType:'mini',bCap:0,napStart:nowLocal(),use:{poke:null,s:null,m:null,l:null},locked:false});
-    const defState=()=>({name:'',table:1.0,nature:1.0,start:15,goal:70,nextOv:null,bonus:0,mDaily:50,mDays:7,tab:'plan',sel:1,invOpen:true,inv:{poke:null,s:null,m:null,l:null},segs:[defSeg(1,70)]});
-    let S=defState(), loadedId=null, loadedSnap='', drag=null, chartDrag=false, chartMeta=null;
-    const snapOf=d=>{const c=structuredClone(d);c.tab='plan';return JSON.stringify(c);};
+    const EXP = [
+      0,
+      54,71,108,128,164,202,244,274,315,345,
+      376,407,419,429,440,454,469,483,497,515,
+      537,558,579,600,622,643,665,686,708,729,
+      748,766,785,803,821,839,857,875,893,910,
+      928,945,963,980,997,1015,1032,1049,1066,1362,
+      1562,1747,1946,2195,2279,2404,2533,2666,2806,2865,
+      2922,2977,3029,3077,3095,3116,3144,3189,3255,0
+    ];
+    const SHARD = [0,14,18,22,27,30,34,39,44,48,50,52,55,58,61,64,67,70,74,78,82,86,90,95,100,105,111,117,123,130,136,143,151,159,167,176,185,194,204,214,225,236,248,260,273,286,300,315,330,346,362,380,399,419,440,462,485,509,534,560,588,617,648,680,714,750,787,826,867,910,955];
+    const KEY = 'pksl_exp_v2';
+    const WEIGHT = { poke: 1, s: 3, m: 20, l: 100 };
+    const pad = n => String(n).padStart(2,'0');
+    const nowLocal = (d=new Date()) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const fmtDt = d => `${d.getFullYear()}/${pad(d.getMonth()+1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const fmtDur = m => m<=0?'0分':[Math.floor(m/1440)?`${Math.floor(m/1440)}日`:'',Math.floor(m%1440/60)?`${Math.floor(m%1440/60)}時間`:'',m%60?`${m%60}分`:''].filter(Boolean).join('');
+    const fmtShard = n => n>=1e4?`${(n/1e4).toFixed(1)}万`:n.toLocaleString();
+    const fmtAxisShard = n => n>=1e6?`${(n/1e6).toFixed(n%1e6===0?0:1)}M`:n>=1e3?`${Math.round(n/1e3)}k`:String(Math.round(n));
+    const escHtml = s => String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    const defInv = () => ({ poke: null, s: null, m: null, l: null });
+    const defSeg = (id=1, endLv=70) => ({
+      id, endLv, method:'candy', boostType:'mini', boostCap:0, napStart:nowLocal(),
+      candyUse: { poke:null, s:null, m:null, l:null }, manualLocked: false
+    });
+    const defState = () => ({
+      pokemonName:'', table:1.0, nature:1.0, startLv:15, goalLv:70, nextExpOverride:null,
+      sleepBase:200, sleepBonus:0, miniDaily:50, miniDays:7, tab:'plan', selId:1,
+      inv: defInv(), invOpen: true,
+      segs:[defSeg(1, 70)]
+    });
 
-    const baseExp=lv=>lv>=70?0:Math.round(EXP[lv]*S.table);
-    const curNext=()=>S.nextOv!==null?S.nextOv:baseExp(S.start);
-    const rangeExp=(a,b)=>{if(a>=b)return 0;let s=a===S.start?curNext():baseExp(a);for(let i=a+1;i<b;i++)s+=baseExp(i);return s;};
-    const natMult=()=>S.nature===0.82?1.18:S.nature===1.22?0.82:1;
-    const sleepRate=()=>Math.max(1,(200+S.bonus*28)*natMult());
-    const fmtSleep=exp=>{if(exp<=0)return'0日';const r=sleepRate(),d=Math.floor(exp/r),p=Math.round(((exp-r*d)/r)*100);return p?`${d}日+${p}%`:`${d}日`;};
-    const napMin=exp=>exp<=0?0:Math.ceil(exp*1440/(600*(S.nature===0.82?1.18:1)));
+    let state = defState(), dragHandle = null, chartDragging = false;
+    let lastChartInfo = null;
+    const baseNextExp = lv => lv >= 70 ? 0 : Math.round(EXP[lv] * state.table);
+    const curNextExp = () => state.nextExpOverride !== null && state.nextExpOverride !== '' ? Math.max(0, +state.nextExpOverride) : baseNextExp(state.startLv);
+    const rangeExp = (a,b) => {
+      if (a >= b) return 0;
+      let s = a === state.startLv ? curNextExp() : baseNextExp(a);
+      for (let i = a + 1; i < b; i++) s += baseNextExp(i);
+      return s;
+    };
+    const dailySleep = () => Math.max(1, (200 + state.sleepBonus*28) * (state.nature===0.82?1.18:state.nature===1.22?0.82:1));
+    const fmtSleep = exp => {
+      if (exp <= 0) return '0日';
+      const rate = dailySleep();
+      const days = Math.floor(exp / rate);
+      const rem = Math.round(exp - rate * days);
+      const pct = Math.round((rem / rate) * 100);
+      return pct > 0 ? `${days}日+${pct}%(${rem.toLocaleString()})` : `${days}日`;
+    };
+    const napMin = exp => exp<=0?0:Math.ceil((exp*1440*100)/(600*(state.nature===0.82?118:100)));
 
-    function sim(a,b,bType,bCap){
-      const exp=rangeExp(a,b),mult=bType==='mini'?4:5,nat=natMult();
-      let lv=a,rem=0,left=bCap,bUsed=0,nUsed=0,bSh=0,nSh=0,bLv=a,g=0;
-      while(lv<b&&g++<3e4){
-        const isB=left>0,sh=SHARD[lv]*(isB?mult:1);
-        if(isB){bSh+=sh;bUsed++;left--;}else{nSh+=sh;nUsed++;}
+    function sim(a,b,boostType,boostCap){
+      const exp=rangeExp(a,b), mult=boostType==='mini'?4:5, nat=state.nature===0.82?1.18:state.nature===1.22?0.82:1;
+      let lv=a,rem=0,left=boostCap,bUsed=0,nUsed=0,bShards=0,nShards=0,bEndLv=a,g=0;
+      while(lv<b && g++<3e4){
+        const isB=left>0;
+        const sh=SHARD[lv]*(isB?mult:1);
+        if(isB){ bShards+=sh; bUsed++; left--; } else { nShards+=sh; nUsed++; }
         rem+=Math.round((lv<25?35:lv<30?30:25)*nat*(isB?2:1));
-        while(lv<b){const need=lv===S.start?curNext():baseExp(lv);if(need<=0){lv++;continue;}if(rem>=need){rem-=need;lv++;}else break;}
-        if(isB)bLv=lv;
+        while(lv<b){
+          const need = lv===state.startLv ? curNextExp() : baseNextExp(lv);
+          if(need<=0){ lv++; continue; }
+          if(rem>=need){ rem-=need; lv++; } else break;
+        }
+        if(isB) bEndLv = lv;
       }
-      return {exp,candy:bUsed+nUsed,bUsed,nUsed,shards:bSh+nSh,bSh,nSh,bLv,nLv:lv,nap:napMin(exp)};
+      return {exp,candy:bUsed+nUsed,bUsed,nUsed,shards:bShards+nShards,bShards,nShards,bEndLv,nEndLv:lv,sleep:Math.ceil(exp/dailySleep()),nap:napMin(exp)};
     }
 
-    const capOf=k=>S.inv[k]==null||S.inv[k]===''?Infinity:Math.max(0,+S.inv[k]);
-    function alloc(target,fixed={}){
-      const need=Math.max(0,target),u={};
-      for(const k of KEYS)u[k]=Math.min(capOf(k),Math.max(0,+(fixed[k]??0)));
-      let eq=KEYS.reduce((a,k)=>a+u[k]*W[k],0);
-      for(const k of ['l','m','s','poke']){
-        if(fixed[k]!=null&&fixed[k]!=='')continue;
-        const cap=Math.max(0,capOf(k)-u[k]),left=Math.max(0,need-eq);
-        const f=Math.min(cap,Math.floor(left/W[k])),c=Math.min(cap,Math.ceil(left/W[k]));
-        const pick=(c*W[k]+eq>=need&&(c*W[k]-left)*2<left-f*W[k])?c:f;
-        u[k]+=pick;eq+=pick*W[k];
-      }
-      return {u,shortage:Math.max(0,need-eq)};
+    function invCap(inv, k) {
+      const v = inv?.[k];
+      return (v === null || v === undefined || v === '') ? Infinity : Math.max(0, Math.floor(+v || 0));
     }
 
-    const cur=()=>S.segs.find(x=>x.id===S.sel)||S.segs[0];
-    const bounds=s=>{const i=S.segs.indexOf(s);return[i?S.segs[i-1].endLv:S.start,s.endLv];};
-    function setLv(k,v){v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1));if(k==='start'){S.start=v;S.nextOv=null;if(v>=S.goal)S.goal=Math.min(70,v+1);}else if(v<=S.start)S.goal=Math.max(1,v-1);else S.goal=v;S.segs.forEach(s=>s.locked=false);render();}
-    function setSegEnd(v){const s=cur(),i=S.segs.indexOf(s),p=i?S.segs[i-1].endLv:S.start;if(i===S.segs.length-1)return setLv('goal',v);s.endLv=Math.max(p+1,Math.min(S.goal-1,v));s.locked=false;render();}
-    function addSeg(){const last=S.segs.at(-1),prev=S.segs.length>1?S.segs.at(-2).endLv:S.start,mid=Math.floor((prev+last.endLv)/2),id=Date.now();if(mid>prev&&mid<last.endLv)S.segs.splice(S.segs.length-1,0,defSeg(id,mid));else{S.goal=Math.min(70,last.endLv+5);last.endLv=Math.min(69,last.endLv);S.segs.push(defSeg(id,S.goal));}S.sel=id;render();}
-    function delSeg(){if(S.segs.length<=1)return;const i=S.segs.indexOf(cur());S.segs.splice(i,1);S.segs.at(-1).endLv=S.goal;S.sel=S.segs[Math.max(0,i-1)].id;render();}
-    function setBoostFromCandy(v){const s=cur(),[a,b]=bounds(s),max=sim(a,b,s.bType,1e9).bUsed;s.bCap=Math.max(0,Math.min(max,v|0));s.locked=false;render();}
-    function setBoostFromNormal(v){const s=cur(),[a,b]=bounds(s),max=sim(a,b,s.bType,1e9).bUsed;let best=0,bd=1e9;for(let i=0;i<=max;i++){const d=Math.abs(sim(a,b,s.bType,i).nUsed-(v|0));if(d<=bd){bd=d;best=i;}}s.bCap=best;s.locked=false;render();}
-    function resetAll(){S=defState();loadedId=null;loadedSnap='';render();}
+    function allocateCandy(targetEq, inv, fixed = {}) {
+      const need = Math.max(0, Math.floor(targetEq));
+      const use = {
+        poke: Math.min(invCap(inv, 'poke'), Math.max(0, Math.floor(fixed.poke ?? 0))),
+        s:    Math.min(invCap(inv, 's'),    Math.max(0, Math.floor(fixed.s ?? 0))),
+        m:    Math.min(invCap(inv, 'm'),    Math.max(0, Math.floor(fixed.m ?? 0))),
+        l:    Math.min(invCap(inv, 'l'),    Math.max(0, Math.floor(fixed.l ?? 0)))
+      };
+      const hasFixed = k => fixed[k] !== undefined && fixed[k] !== null && fixed[k] !== '';
+
+      let rem = need - (use.poke*WEIGHT.poke + use.s*WEIGHT.s + use.m*WEIGHT.m + use.l*WEIGHT.l);
+      if (rem < 0) {
+        for (const k of ['l', 'm', 's', 'poke']) {
+          if (!hasFixed(k) || rem >= 0) continue;
+          const over = Math.ceil((-rem) / WEIGHT[k]);
+          const dec = Math.min(use[k], over);
+          use[k] -= dec;
+          rem += dec * WEIGHT[k];
+        }
+      }
+
+      const order = ['l', 'm', 's', 'poke'];
+      let curEq = use.poke*WEIGHT.poke + use.s*WEIGHT.s + use.m*WEIGHT.m + use.l*WEIGHT.l;
+      for (const k of order) {
+        if (hasFixed(k)) continue;
+        const cap = Math.max(0, invCap(inv, k) - use[k]);
+        const leftNeed = Math.max(0, need - curEq);
+        const w = WEIGHT[k];
+        const floorCnt = Math.min(cap, Math.floor(leftNeed / w));
+        const ceilCnt = Math.min(cap, Math.ceil(leftNeed / w));
+        const floorEq = curEq + floorCnt * w;
+        const ceilEq = curEq + ceilCnt * w;
+        let pick = floorCnt;
+        if (ceilEq >= need) {
+          const floorLoss = need - floorEq;
+          const ceilLoss = (ceilEq - need) * 2;
+          if (ceilLoss < floorLoss) pick = ceilCnt;
+        }
+        use[k] += pick;
+        curEq += pick * w;
+      }
+
+      const eq = use.poke*WEIGHT.poke + use.s*WEIGHT.s + use.m*WEIGHT.m + use.l*WEIGHT.l;
+      return { use, eq, shortage: Math.max(0, need - eq), excess: Math.max(0, eq - need) };
+    }
+
+    function ensureSegCandy(seg, targetEq) {
+      if (!seg.candyUse) seg.candyUse = { poke:null, s:null, m:null, l:null };
+      if (!seg.manualLocked) {
+        seg.candyUse = allocateCandy(targetEq, state.inv).use;
+      } else {
+        for (const k of ['poke','s','m','l']) {
+          const cur = seg.candyUse[k];
+          if (cur === null || cur === undefined || cur === '') continue;
+          seg.candyUse[k] = Math.max(0, Math.min(invCap(state.inv, k), Math.floor(+cur || 0)));
+        }
+      }
+      return allocateCandy(targetEq, state.inv, seg.manualLocked ? seg.candyUse : {});
+    }
+
+    function setUseCandy(key, val) {
+      const s = curSeg();
+      const [sp, ep] = segBounds(s);
+      const targetEq = sim(sp, ep, s.boostType||'mini', s.boostCap||0).candy;
+      if (val === '' || val === null || val === undefined) {
+        s.candyUse[key] = null;
+        const hasAny = ['poke','s','m','l'].some(k => s.candyUse[k] !== null && s.candyUse[k] !== '' && s.candyUse[k] !== undefined);
+        s.manualLocked = hasAny;
+        if (hasAny) {
+          s.candyUse = allocateCandy(targetEq, state.inv, s.candyUse).use;
+        }
+        render();
+        return;
+      }
+      const num = Math.max(0, Math.min(invCap(state.inv, key), Math.floor(+val || 0)));
+      const fixed = { ...(s.candyUse || {}), [key]: num };
+      const res = allocateCandy(targetEq, state.inv, fixed);
+      s.candyUse = res.use;
+      s.manualLocked = true;
+      render();
+    }
+
+    function autoAllocateCandy() {
+      const s = curSeg();
+      const [sp, ep] = segBounds(s);
+      const targetEq = sim(sp, ep, s.boostType||'mini', s.boostCap||0).candy;
+      s.manualLocked = false;
+      s.candyUse = allocateCandy(targetEq, state.inv).use;
+      render();
+    }
+
+    function setInv(key, val) {
+      state.inv[key] = (val === '' || val === null || val === undefined) ? null : Math.max(0, Math.floor(+val || 0));
+      state.segs.forEach((seg, i) => {
+        const sp = i ? state.segs[i-1].endLv : state.startLv;
+        const targetEq = sim(sp, seg.endLv, seg.boostType||'mini', seg.boostCap||0).candy;
+        if (!seg.manualLocked) {
+          seg.candyUse = allocateCandy(targetEq, state.inv).use;
+        } else {
+          for (const k of ['poke','s','m','l']) {
+            if (seg.candyUse[k] !== null && seg.candyUse[k] !== '' && seg.candyUse[k] !== undefined) {
+              seg.candyUse[k] = Math.min(invCap(state.inv, k), seg.candyUse[k]);
+            }
+          }
+        }
+      });
+      render();
+    }
+
+    function toggleInvBox() {
+      state.invOpen = !state.invOpen;
+      render();
+    }
+
+    function setLv(k,v){ v=Math.max(k==='start'?1:2,Math.min(k==='start'?69:70,v||1)); if(k==='start'){state.startLv=v;state.nextExpOverride=null;if(v>=state.goalLv)state.goalLv=Math.min(70,v+1);}else{state.goalLv=v;if(v<=state.startLv)state.goalLv=Math.max(1,v-1);} state.segs.forEach(s=>s.manualLocked=false); render(); }
+    function setNextExpOverride(v){ state.nextExpOverride = v === '' ? null : Math.max(0, +v || 0); render(); }
+    function syncParams(){ state.sleepBase=200; state.sleepBonus=Math.max(0,Math.min(5,+document.getElementById('sleep-bonus').value||0)); state.miniDaily=+document.getElementById('mini-daily').value||0; state.miniDays=+document.getElementById('mini-days').value||0; render(); }
+    function resetState(){ state=defState(); render(); }
+    function curSeg(){ return state.segs.find(s=>s.id===state.selId)||state.segs[0]; }
+    function setSegEndLv(v){ const s=curSeg(), i=state.segs.indexOf(s), prev=i?state.segs[i-1].endLv:state.startLv; if(i===state.segs.length-1)return setLv('goal',v); s.endLv=Math.max(prev+1,Math.min(state.goalLv-1,v)); s.manualLocked=false; render(); }
+    function setSegBoostType(t){ const s=curSeg(); s.boostType=t; s.manualLocked=false; render(); }
+    function segBounds(s){ const i=state.segs.indexOf(s); return [i?state.segs[i-1].endLv:state.startLv, s.endLv]; }
+    function setBoostCandyFromInput(v){
+      const s=curSeg(), [sp,ep]=segBounds(s);
+      const maxBoost = sim(sp, ep, s.boostType||'mini', 1e9).bUsed;
+      s.boostCap = Math.max(0, Math.min(maxBoost, Math.floor(+v || 0)));
+      s.manualLocked = false;
+      render();
+    }
+    function setNormalCandyFromInput(v){
+      const s=curSeg(), [sp,ep]=segBounds(s);
+      const boostType = s.boostType || 'mini';
+      const maxBoost = sim(sp, ep, boostType, 1e9).bUsed;
+      const targetNormal = Math.max(0, Math.floor(+v || 0));
+      let best = 0, bestDiff = Infinity;
+      for (let b = 0; b <= maxBoost; b++) {
+        const n = sim(sp, ep, boostType, b).nUsed;
+        const diff = Math.abs(n - targetNormal);
+        if (diff <= bestDiff) { bestDiff = diff; best = b; }
+      }
+      s.boostCap = best;
+      s.manualLocked = false;
+      render();
+    }
+    function setNapStart(v){ curSeg().napStart=v; render(); }
+    function addSegment(){
+      const last = state.segs[state.segs.length-1];
+      const prev = state.segs.length>1 ? state.segs[state.segs.length-2].endLv : state.startLv;
+      const mid = Math.floor((prev + last.endLv)/2);
+      const id = Date.now() + Math.floor(Math.random()*1000);
+      if (mid > prev && mid < last.endLv) {
+        state.segs.splice(state.segs.length-1, 0, defSeg(id, mid));
+      } else {
+        state.goalLv = Math.min(70, last.endLv + 5);
+        last.endLv = Math.min(69, last.endLv);
+        state.segs.push(defSeg(id, state.goalLv));
+      }
+      state.selId = id;
+      render();
+    }
+    function deleteSegment(){
+      if (state.segs.length <= 1) return;
+      const i = state.segs.indexOf(curSeg());
+      state.segs.splice(i, 1);
+      state.segs[state.segs.length-1].endLv = state.goalLv;
+      state.selId = state.segs[Math.max(0, i-1)].id;
+      render();
+    }
+
+    function applyIcons(){
+      document.querySelectorAll('.candy-ico-boost').forEach(el => el.innerHTML = candySvg('boost'));
+      document.querySelectorAll('.candy-ico-normal').forEach(el => el.innerHTML = candySvg('normal'));
+      document.querySelectorAll('.shard-ico').forEach(el => el.innerHTML = shardSvg());
+      document.querySelectorAll('.ico-poke-candy').forEach(el => el.innerHTML = omniCandySvg('poke'));
+      document.querySelectorAll('.ico-omni-s').forEach(el => el.innerHTML = omniCandySvg('s'));
+      document.querySelectorAll('.ico-omni-m').forEach(el => el.innerHTML = omniCandySvg('m'));
+      document.querySelectorAll('.ico-omni-l').forEach(el => el.innerHTML = omniCandySvg('l'));
+    }
+
+    function renderInventoryUI(s, targetEq) {
+      if (!state.inv) state.inv = defInv();
+      const alloc = ensureSegCandy(s, targetEq);
+      const use = s.candyUse;
+
+      const setIfNotFocused = (id, val) => {
+        const el = document.getElementById(id);
+        if (el && document.activeElement !== el) el.value = (val === null || val === undefined) ? '' : val;
+      };
+      setIfNotFocused('use-poke', use.poke);
+      setIfNotFocused('use-s', use.s);
+      setIfNotFocused('use-m', use.m);
+      setIfNotFocused('use-l', use.l);
+
+      const badge = document.getElementById('candy-shortage-badge');
+      if (alloc.shortage > 0) {
+        badge.textContent = `不足 ${alloc.shortage}`;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      document.getElementById('inv-toggle-btn').textContent = state.invOpen ? '閉じる' : '開く';
+      const invBox = document.getElementById('inv-box');
+      invBox.classList.toggle('hidden', !state.invOpen);
+
+      const rows = [
+        { k: 'poke', label: 'ポケモン', icon: omniCandySvg('poke') },
+        { k: 's',    label: 'S',        icon: omniCandySvg('s') },
+        { k: 'm',    label: 'M',        icon: omniCandySvg('m') },
+        { k: 'l',    label: 'L',        icon: omniCandySvg('l') }
+      ];
+      invBox.innerHTML = rows.map(r => {
+        const raw = state.inv[r.k];
+        const v = (raw === null || raw === undefined) ? '' : raw;
+        return `<div class="flex items-center justify-between gap-1.5 bg-[#f8fbff] border border-[#e1e8f2] rounded-lg px-2 py-1">
+          <div class="flex items-center gap-1.5 font-bold text-[#1e3a5f] w-24 shrink-0">${r.icon}<span>${r.label}</span></div>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="setInv('${r.k}',Math.max(0,(+state.inv.${r.k}||0)-10))" class="px-1.5 h-6 rounded bg-[#eef5ff] border border-[#cfe2ff] text-[#1971d8] font-bold text-[10px]">-10</button>
+            <input type="number" min="0" placeholder="" value="${v}" onchange="setInv('${r.k}',this.value)" class="w-16 h-6 px-1 text-center bg-white border border-[#cfd8e3] rounded font-extrabold text-[#1e3a5f]">
+            <button type="button" onclick="setInv('${r.k}',(+state.inv.${r.k}||0)+10)" class="px-1.5 h-6 rounded bg-[#eef5ff] border border-[#cfe2ff] text-[#1971d8] font-bold text-[10px]">+10</button>
+            <button type="button" onclick="setInv('${r.k}',null)" class="px-1.5 h-6 rounded bg-white border border-[#e1e8f2] text-[#6b7280] font-bold text-[10px]">空</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function drawCandyChart(sp, ep, seg){
+      const boostType = seg.boostType || 'mini';
+      const maxBoost = sim(sp, ep, boostType, 1e9).bUsed;
+      const curCap = Math.max(0, Math.min(maxBoost, seg.boostCap || 0));
+      seg.boostCap = curCap;
+
+      const cur = sim(sp, ep, boostType, curCap);
+      document.getElementById('bt-mini').className = `px-2.5 py-1 rounded-md ${boostType==='mini'?'bg-[#2d8cff] text-white':'text-[#6b7280]'}`;
+      document.getElementById('bt-full').className = `px-2.5 py-1 rounded-md ${boostType==='full'?'bg-[#2d8cff] text-white':'text-[#6b7280]'}`;
+      document.getElementById('opt-exp').textContent = cur.exp.toLocaleString();
+      const bInp = document.getElementById('opt-b-candy-input');
+      const nInp = document.getElementById('opt-n-candy-input');
+      if (document.activeElement !== bInp) bInp.value = cur.bUsed;
+      if (document.activeElement !== nInp) nInp.value = cur.nUsed;
+      document.getElementById('opt-b-shard').textContent = cur.bShards.toLocaleString();
+      document.getElementById('opt-b-lv').textContent = cur.bUsed > 0 ? cur.bEndLv : sp;
+      document.getElementById('opt-n-shard').textContent = cur.nShards.toLocaleString();
+      document.getElementById('opt-n-lv').textContent = cur.nEndLv;
+      document.getElementById('opt-tot-shard').textContent = cur.shards.toLocaleString();
+
+      renderInventoryUI(seg, cur.candy);
+
+      const canvas = document.getElementById('candy-canvas');
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = rect.height;
+      const padL = 44, padR = 40, padT = 12, padB = 26;
+      const cw = W - padL - padR, ch = H - padT - padB;
+
+      ctx.fillStyle = '#2b7de9';
+      ctx.fillRect(0, 0, W, H);
+
+      const steps = 40;
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const b = Math.round(maxBoost * i / steps);
+        const r = sim(sp, ep, boostType, b);
+        pts.push({ b, candy: r.candy, shard: r.shards });
+      }
+      const minC = pts[pts.length-1].candy, maxC = pts[0].candy;
+      const minS = pts[0].shard, maxS = pts[pts.length-1].shard;
+      const cSpan = Math.max(1, maxC - minC), sSpan = Math.max(1, maxS - minS);
+
+      const xOf = b => padL + (maxBoost > 0 ? (b / maxBoost) * cw : 0);
+      const yOfC = c => padT + ch - ((c - minC) / cSpan) * ch;
+      const yOfS = s => padT + ch - ((s - minS) / sSpan) * ch;
+
+      lastChartInfo = { padL, cw, maxBoost };
+
+      ctx.font = '10px sans-serif';
+      ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      for (let i = 0; i <= 4; i++) {
+        const x = padL + (cw * i) / 4;
+        ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ch); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(Math.round((maxBoost * i) / 4).toLocaleString(), x, padT + ch + 16);
+
+        const y = padT + (ch * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + cw, y); ctx.stroke();
+        ctx.textAlign = 'right';
+        ctx.fillText(Math.round(maxC - (cSpan * i) / 4).toLocaleString(), padL - 6, y + 3);
+        ctx.textAlign = 'left';
+        ctx.fillText(fmtAxisShard(maxS - (sSpan * i) / 4), padL + cw + 6, y + 3);
+      }
+      ctx.setLineDash([]);
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = xOf(p.b), y = yOfC(p.candy);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffcc29';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      pts.forEach((p, i) => {
+        const x = xOf(p.b), y = yOfS(p.shard);
+        i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      const cx = xOf(curCap);
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ch); ctx.stroke();
+
+      ctx.fillStyle = '#67e8f9';
+      ctx.beginPath(); ctx.arc(cx, yOfC(cur.candy), 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1971d8'; ctx.lineWidth = 1.5; ctx.stroke();
+
+      ctx.fillStyle = '#ffcc29';
+      ctx.beginPath(); ctx.arc(cx, yOfS(cur.shards), 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#1e63c4'; ctx.lineWidth = 1.5; ctx.stroke();
+    }
 
     function render(){
-      S.segs.at(-1).endLv=S.goal;
-      const mark=(sel,val,attr)=>document.querySelectorAll(sel).forEach(b=>{const on=+b.dataset[attr]===val;b.className=b.className.replace(/bg-\S+|border-\S+|text-\S+/g,'')+' '+(on?'bg-[var(--acc)] border-[var(--acc)] text-white':'bg-[var(--panel2)] border-[var(--line)] text-[var(--txt)]');});
-      mark('#tbl-btns button',S.table,'v'); mark('#nat-btns button',S.nature,'v');
-      document.querySelectorAll('#tab-btns button').forEach(b=>b.className=`py-1.5 rounded-full font-bold ${b.dataset.t===S.tab?'bg-[var(--acc)] text-white':'text-[var(--mut)]'}`);
-      ['plan','cost'].forEach(t=>document.getElementById('pane-'+t).classList.toggle('hidden',t!==S.tab));
+      if (!state.segs.length) state.segs = defState().segs;
+      if (!state.inv) state.inv = defInv();
+      state.sleepBase = 200;
+      state.segs[state.segs.length-1].endLv=state.goalLv;
+      document.querySelectorAll('#table-btns button').forEach(b=>b.className=`py-2 rounded-xl border-2 font-bold ${+b.dataset.table===state.table?'border-[#2d8cff] bg-[#fff6d6] text-[#1e3a5f]':'border-[#e1e8f2] bg-white text-[#1f2937]'} flex flex-col items-center`);
+      document.querySelectorAll('#nature-btns button').forEach(b=>b.className=`w-full py-1.5 rounded-xl border-2 font-bold ${+b.dataset.nature===state.nature?'border-[#2d8cff] bg-[#e8f3ff] text-[#1971d8]':'border-[#e1e8f2] bg-white text-[#1f2937]'}`);
+      document.querySelectorAll('#tab-btns button').forEach(b=>b.className=`py-2 rounded-full font-bold ${b.dataset.tab===state.tab?'bg-[#2d8cff] text-white shadow-sm':'text-[#1e3a5f]'}`);
+      ['plan','cost'].forEach(t=>document.getElementById('pane-'+t).classList.toggle('hidden',t!==state.tab));
 
-      document.getElementById('lv-start').value=S.start; document.getElementById('lv-goal').value=S.goal;
-      document.getElementById('next-exp').value=curNext(); document.getElementById('bonus').value=S.bonus;
-      document.getElementById('sleep-rate').textContent=`睡眠 ${Math.round(sleepRate())}/日`;
-      document.getElementById('req-exp').textContent=rangeExp(S.start,S.goal).toLocaleString();
-      const sP=(S.start-1)/69*100,gP=(S.goal-1)/69*100;
-      document.getElementById('bar').style.cssText=`left:${sP}%;width:${Math.max(0,gP-sP)}%`;
-      document.getElementById('h-start').style.left=sP+'%'; document.getElementById('h-goal').style.left=gP+'%';
+      document.getElementById('sleep-bonus').value=Math.max(0,Math.min(5,state.sleepBonus||0));
+      document.getElementById('sleep-rate-text').textContent=`睡眠: ${Math.round(dailySleep())} EXP/日`;
 
-      let prev=S.start,tot={c:0,s:0,sl:0,n:0},chips='';
-      S.segs.forEach((seg,i)=>{
-        const r=sim(prev,seg.endLv,seg.bType,seg.bCap);
-        const al=alloc(r.candy,seg.locked?seg.use:{});
-        if(!seg.locked)seg.use={...al.u};
-        if(seg.method==='candy'){tot.c+=KEYS.reduce((a,k)=>a+(+(seg.use[k]??0)),0);tot.s+=r.shards;}
-        else if(seg.method==='sleep')tot.sl+=r.exp; else tot.n+=r.nap;
-        chips+=`<button onclick="S.sel=${seg.id};render()" class="shrink-0 px-2.5 py-1.5 rounded-xl border font-bold ${seg.id===S.sel?'bg-[var(--panel2)] border-[var(--acc)]':'bg-[var(--panel)] border-[var(--line)]'}">区間${i+1} ${prev}→${seg.endLv}</button>`;
+      document.getElementById('start-lv').value=state.startLv; document.getElementById('goal-lv').value=state.goalLv;
+      document.getElementById('next-exp-input').value=curNextExp();
+      const exp=rangeExp(state.startLv,state.goalLv); document.getElementById('req-exp').textContent=exp.toLocaleString();
+      const sP=(state.startLv-1)/69*100, gP=(state.goalLv-1)/69*100;
+      document.getElementById('lv-bar').style.cssText=`left:${sP}%;width:${Math.max(0,gP-sP)}%`;
+      document.getElementById('m-start').style.left=sP+'%'; document.getElementById('l-start').textContent=`${state.startLv}`;
+      document.getElementById('m-goal').style.left=gP+'%'; document.getElementById('l-goal').textContent=`${state.goalLv}`;
+
+      let prev=state.startLv, tot={c:0,s:0,slExp:0,n:0}, cards='';
+      state.segs.forEach((seg,i)=>{
+        const r=sim(prev,seg.endLv,seg.boostType||'mini',seg.boostCap||0);
+        if(seg.method==='candy'){
+          const u = ensureSegCandy(seg, r.candy).use;
+          tot.c += (+u.poke||0) + (+u.s||0) + (+u.m||0) + (+u.l||0);
+          tot.s += r.shards;
+        } else if(seg.method==='sleep'){
+          tot.slExp += r.exp;
+        } else {
+          tot.n += r.nap;
+        }
+        cards+=`<div onclick="state.selId=${seg.id};render()" class="w-32 shrink-0 p-2.5 rounded-xl border-2 cursor-pointer ${seg.id===state.selId?'border-[#2d8cff] bg-[#fff6d6]':'border-[#e1e8f2] bg-[#f8fbff]'}"><div class="font-extrabold text-[#1e3a5f]">区間${i+1} Lv${prev}→${seg.endLv}</div><div class="text-[11px] text-[#6b7280] mt-1 flex items-center gap-1 flex-wrap">${seg.method==='candy'?`${candySvg('normal')}${r.candy} ${shardSvg()}${fmtShard(r.shards)}`:seg.method==='sleep'?fmtSleep(r.exp):fmtDur(r.nap)}</div></div>`;
         prev=seg.endLv;
       });
-      document.getElementById('seg-list').innerHTML=chips;
-      document.getElementById('sum-bar').innerHTML=`<span>アメ ${tot.c.toLocaleString()}</span><span class="text-[var(--gold)]">かけら ${fmtShard(tot.s)}</span><span>睡眠 ${fmtSleep(tot.sl)}</span><span>おひるね ${fmtDur(tot.n)}</span>`;
+      document.getElementById('seg-cards').innerHTML=cards;
+      document.getElementById('plan-sum').innerHTML=`<span class="inline-flex items-center gap-1">${candySvg('normal')}${tot.c.toLocaleString()}個</span><span class="inline-flex items-center gap-1">${shardSvg()}${fmtShard(tot.s)}</span><span>睡眠 ${fmtSleep(tot.slExp)}</span><span>おひるね ${fmtDur(tot.n)}</span>`;
 
-      const s=cur(),[a,b]=bounds(s),r=sim(a,b,s.bType,s.bCap);
-      document.getElementById('seg-title').textContent=`区間${S.segs.indexOf(s)+1} 到達`;
-      document.getElementById('seg-end').value=s.endLv;
-      document.getElementById('del-seg').classList.toggle('hidden',S.segs.length<=1);
-      document.querySelectorAll('#m-btns button').forEach(b=>b.className=`py-1 rounded-lg border font-bold ${b.dataset.m===s.method?'bg-[var(--acc)] border-[var(--acc)] text-white':'bg-[var(--panel2)] border-[var(--line)]'}`);
+      const s=curSeg(), si=state.segs.indexOf(s), sp=si?state.segs[si-1].endLv:state.startLv, sr=sim(sp,s.endLv,s.boostType||'mini',s.boostCap||0);
+      document.getElementById('edit-title').textContent=`区間${si+1} (Lv${sp}→${s.endLv})`; document.getElementById('edit-exp').textContent=`${sr.exp.toLocaleString()} EXP`;
+      document.getElementById('del-seg-btn').classList.toggle('hidden',state.segs.length<=1);
+      document.getElementById('seg-end-lv').value=s.endLv;
+      document.querySelectorAll('#method-btns button').forEach(b=>b.className=`py-1.5 rounded-lg border-2 font-bold ${b.dataset.m===s.method?'border-[#2d8cff] bg-[#e8f3ff] text-[#1971d8]':'border-[#e1e8f2] bg-white text-[#1f2937]'}`);
 
-      document.getElementById('candy-pane').classList.toggle('hidden',s.method!=='candy');
-      document.getElementById('nap-pane').classList.toggle('hidden',s.method!=='nap');
-      if(s.method==='candy'&&S.tab==='plan'){
-        const al=alloc(r.candy,s.locked?s.use:{});
-        if(!s.locked)s.use={...al.u};
-        document.getElementById('b-mini').className=`px-2 py-1 rounded ${s.bType==='mini'?'bg-[var(--acc)] text-white':''}`;
-        document.getElementById('b-full').className=`px-2 py-1 rounded ${s.bType==='full'?'bg-[var(--acc)] text-white':''}`;
-        document.getElementById('opt-exp').textContent=r.exp.toLocaleString();
-        const setVal=(id,v)=>{const el=document.getElementById(id);if(document.activeElement!==el)el.value=v;};
-        setVal('b-cnt',r.bUsed); setVal('n-cnt',r.nUsed);
-        document.getElementById('b-sh').textContent=r.bSh.toLocaleString(); document.getElementById('b-lv').textContent=r.bUsed?r.bLv:a;
-        document.getElementById('n-sh').textContent=r.nSh.toLocaleString(); document.getElementById('n-lv').textContent=r.nLv;
-        const shEl=document.getElementById('shortage');
-        shEl.textContent=`不足 ${al.shortage}`; shEl.classList.toggle('hidden',!al.shortage);
+      applyIcons();
 
-        document.getElementById('use-grid').innerHTML=KEYS.map(k=>`<label class="box rounded-lg p-1.5 space-y-1"><div class="flex items-center justify-center gap-1 font-bold">${candyIcon(k)}<span>${LABELS[k]}</span></div><input type="number" min="0" value="${s.use[k]??''}" onchange="const v=this.value===''?null:Math.min(capOf('${k}'),Math.max(0,+this.value||0));cur().use['${k}']=v;cur().locked=KEYS.some(x=>cur().use[x]!=null);if(cur().locked)cur().use=alloc(r.candy,cur().use).u;render()" class="w-full h-7 bg-[var(--panel2)] border border-[var(--line)] rounded text-center font-extrabold"></label>`).join('');
-
-        document.getElementById('inv-tgl').textContent=S.invOpen?'閉じる':'開く';
-        const invBox=document.getElementById('inv-list'); invBox.classList.toggle('hidden',!S.invOpen);
-        invBox.innerHTML=KEYS.map(k=>`<div class="flex items-center justify-between gap-2 box rounded-lg px-2 py-1"><div class="flex items-center gap-1.5 font-bold">${candyIcon(k)}<span>${LABELS[k]}</span></div><div class="flex items-center gap-1"><button onclick="S.inv['${k}']=Math.max(0,(+S.inv['${k}']||0)-10);render()" class="px-1.5 h-6 rounded bg-[var(--panel2)]">-10</button><input type="number" min="0" value="${S.inv[k]??''}" onchange="S.inv['${k}']=this.value===''?null:Math.max(0,+this.value||0);S.segs.forEach(x=>x.locked=false);render()" class="w-16 h-6 bg-[var(--panel2)] border border-[var(--line)] rounded text-center font-bold"><button onclick="S.inv['${k}']=(+S.inv['${k}']||0)+10;render()" class="px-1.5 h-6 rounded bg-[var(--panel2)]">+10</button><button onclick="S.inv['${k}']=null;S.segs.forEach(x=>x.locked=false);render()" class="px-1.5 h-6 rounded bg-[var(--panel2)] text-[var(--mut)]">空</button></div></div>`).join('');
-        requestAnimationFrame(()=>drawChart(a,b,s));
-      }else if(s.method==='nap'){
-        document.getElementById('nap-dt').value=s.napStart||nowLocal();
-        const pd=new Date(new Date(s.napStart||nowLocal()).getTime()+r.nap*6e4);
-        document.getElementById('nap-out').textContent=`${pd.getMonth()+1}/${pd.getDate()} ${pad(pd.getHours())}:${pad(pd.getMinutes())}`;
-        document.getElementById('nap-rem').textContent=`${fmtDur(r.nap)}後`;
+      const optBox = document.getElementById('candy-opt-box');
+      optBox.classList.toggle('hidden', s.method !== 'candy');
+      if (s.method === 'candy' && state.tab === 'plan') {
+        requestAnimationFrame(() => drawCandyChart(sp, s.endLv, s));
       }
 
-      const cap=S.mDaily*S.mDays;
-      document.getElementById('m-daily').value=S.mDaily; document.getElementById('m-days').value=S.mDays;
-      const nR=sim(S.start,S.goal,'mini',0),mR=sim(S.start,S.goal,'mini',cap),fR=sim(S.start,S.goal,'full',1e9);
-      document.getElementById('cost-tb').innerHTML=[['通常アメ',nR.candy+'個',fmtShard(nR.shards)],['ミニ飴ブ',mR.candy+'個',fmtShard(mR.shards)],['ガチ飴ブ',fR.candy+'個',fmtShard(fR.shards)],['睡眠',fmtSleep(nR.exp),'0'],['おひるね',fmtDur(nR.nap),'0']].map(x=>`<tr><td class="p-2 font-bold">${x[0]}</td><td class="p-2 text-right">${x[1]}</td><td class="p-2 text-right text-[var(--gold)]">${x[2]}</td></tr>`).join('');
-      document.getElementById('saved-n').textContent=plans().length;
+      const nb=document.getElementById('nap-box'); nb.classList.toggle('hidden',s.method!=='nap');
+      if(s.method==='nap'){
+        document.getElementById('nap-start').value=s.napStart||nowLocal();
+        const sd=new Date(s.napStart||nowLocal()), pd=new Date(sd.getTime()+sr.nap*6e4);
+        document.getElementById('nap-pickup').textContent=fmtDt(pd);
+        document.getElementById('nap-badge').textContent=`${fmtDur(sr.nap)}後`;
+      }
+
+      const cap=state.miniDaily*state.miniDays;
+      document.getElementById('mini-daily').value=state.miniDaily; document.getElementById('mini-days').value=state.miniDays;
+      document.getElementById('mini-cap-label').textContent=`上限 ${cap.toLocaleString()}個`;
+      const nR=sim(state.startLv,state.goalLv,'mini',0), mR=sim(state.startLv,state.goalLv,'mini',cap), fR=sim(state.startLv,state.goalLv,'full',1e9);
+      document.getElementById('cost-rows').innerHTML=[
+        ['通常アメ',`${nR.candy.toLocaleString()}個`,fmtShard(nR.shards),'節約'],
+        [`ミニ飴ブ(${state.miniDaily}×${state.miniDays})`,`${mR.candy.toLocaleString()}個`,fmtShard(mR.shards),`ブ${mR.bUsed}個`],
+        ['ガチ飴ブ',`${fR.candy.toLocaleString()}個`,fmtShard(fR.shards),'5倍'],
+        ['睡眠',fmtSleep(nR.exp),'0',`${Math.round(dailySleep())}/日`],
+        ['おひるね',fmtDur(nR.nap),'0','券ON']
+      ].map(r=>`<tr><td class="py-2 px-2 font-bold">${r[0]}</td><td class="text-right px-2 font-extrabold">${r[1]}</td><td class="text-right px-2">${r[2]}</td><td class="text-right px-2 text-[#6b7280]">${r[3]}</td></tr>`).join('');
+      document.getElementById('saved-cnt').textContent=plans().length;
     }
 
-    function drawChart(a,b,s){
-      const cv=document.getElementById('cv'),rect=cv.getBoundingClientRect(); if(rect.width<10)return;
-      const dpr=devicePixelRatio||1; cv.width=rect.width*dpr; cv.height=rect.height*dpr;
-      const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr);
-      const maxB=sim(a,b,s.bType,1e9).bUsed,curB=Math.min(maxB,s.bCap||0);
-      const pts=Array.from({length:33},(_,i)=>{const x=Math.round(maxB*i/32),r=sim(a,b,s.bType,x);return{x,c:r.candy,sh:r.shards};});
-      const minC=pts.at(-1).c,maxC=pts[0].c,minS=pts[0].sh,maxS=pts.at(-1).sh;
-      const L=38,R=36,T=10,B=20,cw=rect.width-L-R,ch=rect.height-T-B; chartMeta={L,cw,maxB};
-      ctx.fillStyle='#13223b'; ctx.fillRect(0,0,rect.width,rect.height);
-      const line=(fn,color)=>{ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();pts.forEach((p,i)=>{const px=L+(maxB?p.x/maxB:0)*cw,py=T+ch-fn(p)*ch;i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();};
-      line(p=>(p.c-minC)/Math.max(1,maxC-minC),'#e2e8f0');
-      line(p=>(p.sh-minS)/Math.max(1,maxS-minS),'#f59e0b');
-      const cx=L+(maxB?curB/maxB:0)*cw; ctx.strokeStyle='#60a5fa'; ctx.beginPath(); ctx.moveTo(cx,T); ctx.lineTo(cx,T+ch); ctx.stroke();
+    const plans = () => {
+      try { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+      catch { return []; }
+    };
+    function openSaveModal(){
+      const input = document.getElementById('pokemon-name-input');
+      input.value = state.pokemonName || '';
+      document.getElementById('save-modal').classList.remove('hidden');
+      setTimeout(() => input.focus(), 50);
     }
-
-    const plans=()=>{try{return JSON.parse(localStorage.getItem(STORAGE)||'[]');}catch{return[];}};
+    function closeSaveModal(){
+      document.getElementById('save-modal').classList.add('hidden');
+    }
     function savePlan(){
-      const p=plans(),existing=loadedId!=null?p.find(x=>x.id===loadedId):null;
-      let overwrite=false;
-      if(existing&&snapOf(S)!==loadedSnap){
-        const choice=prompt('保存済みプランが変更されています。\n上書き保存: ok / 新規保存: new', 'ok');
-        if(choice===null)return;
-        overwrite=choice.trim().toLowerCase()!=='new';
-      }
-      const name=prompt('ポケモン名（任意）',S.name)??S.name;
-      S.name=name.trim();
-      const title=(S.name?S.name+' ':'')+`Lv${S.start}→${S.goal}`,data=structuredClone(S);
-      if(overwrite&&existing){
-        existing.title=title;existing.d=data;
-      }else{
-        loadedId=Date.now();
-        p.unshift({id:loadedId,title,d:data});
-      }
-      loadedSnap=snapOf(S);
-      localStorage.setItem(STORAGE,JSON.stringify(p));render();
+      const pokemonName = document.getElementById('pokemon-name-input').value.trim();
+      state.pokemonName = pokemonName;
+      const lvLabel = `Lv${state.startLv}→${state.goalLv}`;
+      const title = pokemonName ? `${pokemonName} (${lvLabel})` : lvLabel;
+      const p = plans();
+      p.unshift({ id: Date.now(), pokemonName, title, d: JSON.parse(JSON.stringify(state)) });
+      localStorage.setItem(KEY, JSON.stringify(p));
+      closeSaveModal();
+      render();
     }
-    function restoreSaved(id){const x=plans().find(z=>z.id===id);if(!x)return;S=structuredClone(x.d);loadedId=x.id;loadedSnap=snapOf(S);openModal(false);render();}
-    function openModal(open){const m=document.getElementById('modal');m.classList.toggle('hidden',!open);if(!open)return;const p=plans();document.getElementById('modal-body').innerHTML=p.length?p.map(x=>`<div class="flex justify-between items-center py-1.5 border-b border-[var(--line)]"><span class="font-bold truncate">${esc(x.title)}</span><div class="flex gap-1"><button onclick="restoreSaved(${x.id})" class="px-2 py-1 rounded bg-[var(--acc)] text-white">復元</button><button onclick="if(loadedId===${x.id}){loadedId=null;loadedSnap='';}localStorage.setItem(STORAGE,JSON.stringify(plans().filter(z=>z.id!==${x.id})));openModal(true);render()" class="px-2 py-1 rounded bg-red-950 text-red-300">削除</button></div></div>`).join(''):'<div class="text-center text-[var(--mut)] py-4">保存なし</div>';}
+    function restorePlan(id){
+      const target = plans().find(x => x.id === id);
+      if (!target || !target.d) return;
+      state = { ...defState(), ...JSON.parse(JSON.stringify(target.d)) };
+      state.sleepBase = 200;
+      if (!state.inv) state.inv = defInv();
+      if (!state.pokemonName && target.pokemonName) state.pokemonName = target.pokemonName;
+      toggleModal(false);
+      render();
+    }
+    function deleteSavedPlan(id){
+      const next = plans().filter(z => z.id !== id);
+      localStorage.setItem(KEY, JSON.stringify(next));
+      toggleModal(true);
+      render();
+    }
+    function toggleModal(open){
+      const m=document.getElementById('modal'); m.classList.toggle('hidden',!open); if(!open)return;
+      const p=plans();
+      document.getElementById('modal-list').innerHTML = p.length
+        ? p.map(x => `<div class="flex justify-between items-center gap-2 py-2 border-b border-[#e1e8f2]"><span class="font-bold truncate">${escHtml(x.title || `Lv${x.d?.startLv ?? '?'}→${x.d?.goalLv ?? '?'}`)}</span><div class="flex gap-1 shrink-0"><button type="button" onclick="restorePlan(${x.id})" class="px-2.5 py-1 bg-[#2d8cff] text-white rounded">復元</button><button type="button" onclick="deleteSavedPlan(${x.id})" class="px-2.5 py-1 text-[#b91c1c] bg-[#fee2e2] rounded">削除</button></div></div>`).join('')
+        : '<div class="text-center text-[#6b7280] py-4">保存なし</div>';
+    }
 
-    document.querySelectorAll('#tbl-btns button').forEach(b=>b.onclick=()=>{S.table=+b.dataset.v;S.nextOv=null;S.segs.forEach(s=>s.locked=false);render();});
-    document.querySelectorAll('#nat-btns button').forEach(b=>b.onclick=()=>{S.nature=+b.dataset.v;S.segs.forEach(s=>s.locked=false);render();});
-    document.querySelectorAll('#tab-btns button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;render();});
-    document.querySelectorAll('#m-btns button').forEach(b=>b.onclick=()=>{cur().method=b.dataset.m;render();});
+    document.getElementById('start-presets').innerHTML=[10,15,20,25,30,40,50,60].map(v=>`<button type="button" onclick="setLv('start',${v})" class="px-1.5 py-0.5 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded text-[10px] font-bold">${v}</button>`).join('');
+    document.getElementById('goal-presets').innerHTML=[30,50,60,70].map(v=>`<button type="button" onclick="setLv('goal',${v})" class="px-2 py-0.5 border border-[#cfe2ff] bg-[#eef5ff] text-[#1971d8] rounded text-[10px] font-bold">${v}</button>`).join('');
+    document.querySelectorAll('#table-btns button').forEach(b=>b.onclick=()=>{state.table=+b.dataset.table;state.nextExpOverride=null;state.segs.forEach(s=>s.manualLocked=false);render();});
+    document.querySelectorAll('#nature-btns button').forEach(b=>b.onclick=()=>{state.nature=+b.dataset.nature;state.segs.forEach(s=>s.manualLocked=false);render();});
+    document.querySelectorAll('#tab-btns button').forEach(b=>b.onclick=()=>{state.tab=b.dataset.tab;render();});
+    document.querySelectorAll('#method-btns button').forEach(b=>b.onclick=()=>{curSeg().method=b.dataset.m;render();});
 
-    const tr=document.getElementById('track');
-    const x2lv=x=>{const r=tr.getBoundingClientRect();return Math.round(1+Math.max(0,Math.min(1,(x-r.left)/r.width))*69);};
-    tr.onpointerdown=e=>{const lv=x2lv(e.clientX);drag=e.target.dataset.h||(Math.abs(lv-S.start)<=Math.abs(lv-S.goal)?'start':'goal');tr.setPointerCapture(e.pointerId);setLv(drag,lv);};
-    tr.onpointermove=e=>{if(drag)setLv(drag,x2lv(e.clientX));};
-    tr.onpointerup=tr.onpointercancel=()=>drag=null;
+    const track=document.getElementById('lv-track');
+    const xToLv=x=>{const r=track.getBoundingClientRect();return Math.round(1+Math.max(0,Math.min(1,(x-r.left)/r.width))*69);};
+    track.onpointerdown=e=>{const lv=xToLv(e.clientX);dragHandle=e.target.closest('[data-handle]')?.dataset.handle||(Math.abs(lv-state.startLv)<=Math.abs(lv-state.goalLv)?'start':'goal');track.setPointerCapture(e.pointerId);setLv(dragHandle,lv);};
+    track.onpointermove=e=>{if(dragHandle)setLv(dragHandle,xToLv(e.clientX));};
+    track.onpointerup=track.onpointercancel=e=>{dragHandle=null;if(track.hasPointerCapture(e.pointerId))track.releasePointerCapture(e.pointerId);};
 
-    const ch=document.getElementById('chart');
-    const pick=e=>{if(!chartMeta)return;const r=ch.getBoundingClientRect();cur().bCap=Math.round(Math.max(0,Math.min(1,(e.clientX-r.left-chartMeta.L)/chartMeta.cw))*chartMeta.maxB);cur().locked=false;render();};
-    ch.onpointerdown=e=>{chartDrag=true;ch.setPointerCapture(e.pointerId);pick(e);};
-    ch.onpointermove=e=>{if(chartDrag)pick(e);};
-    ch.onpointerup=ch.onpointercancel=()=>chartDrag=false;
+    const chartEl=document.getElementById('candy-chart');
+    const pickBoost=e=>{
+      if(!lastChartInfo)return;
+      const r=chartEl.getBoundingClientRect();
+      const ratio=Math.max(0,Math.min(1,(e.clientX-r.left-lastChartInfo.padL)/lastChartInfo.cw));
+      curSeg().boostCap=Math.round(ratio*lastChartInfo.maxBoost);
+      curSeg().manualLocked=false;
+      render();
+    };
+    chartEl.onpointerdown=e=>{chartDragging=true;chartEl.setPointerCapture(e.pointerId);pickBoost(e);};
+    chartEl.onpointermove=e=>{if(chartDragging)pickBoost(e);};
+    chartEl.onpointerup=chartEl.onpointercancel=e=>{chartDragging=false;if(chartEl.hasPointerCapture(e.pointerId))chartEl.releasePointerCapture(e.pointerId);};
 
-    addEventListener('resize',render);
+    window.addEventListener('resize',()=>render());
     render();
   </script>
 </body>
